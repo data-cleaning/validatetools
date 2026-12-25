@@ -1,3 +1,19 @@
+# validatetools 0.6.2
+
+* `simplify_conditional()` and `simplify_rules()` could return a rule set that accepts other data than the
+original rules. It is advised to simplify your rule sets again with this version. This happened for:
+
+    - rules in which a clause is repeated, e.g. `x > 0 | x > 0 | y > 1` was simplified into `y > 1`. When all
+    clauses are equal, e.g. `if (x <= 0) x > 0`, it gave an error.
+    
+    - rules with an equality within an "or", e.g. `if (x > 0) y == 2 | z > 1 | w > 3`, when one of the clauses
+    is removed.
+
+* `substitute_values()` had the same problem with an equality within an "or".
+
+* `remove_redundancy()` gave an error when all rules are always true, e.g. `x > 0 | x <= 1`. It now returns an
+empty rule set.
+
 # validatetools 0.6.1
 
 * added a fix when categorical variables where used, without a rule that specified the domain. (issue #15) Thanks to

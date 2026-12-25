@@ -141,7 +141,10 @@ deparse_all <- function(x, width.cutoff = 500L, ...){
 as.character.dnf <- function(x, as_if = FALSE, ...){
   x <- x[] # removes NULL entries
   x_s <- sapply(x, deparse_all)
-  if (as_if && length(x) > 1){
+  # The condition of an "if" has the negated clauses. The negation of `x == 1` is `x < 1 | x > 1`: an "or"
+  # within the condition, which can not be translated into a mip rule. Such a rule is written with "|".
+  has_eq_condition <- any(vapply(utils::head(x, -1), is_lin_eq, TRUE))
+  if (as_if && length(x) > 1 && !has_eq_condition){
     x_i <- sapply(x, invert_or_negate)
     x_i_s <- sapply(x_i, deparse_all)
     s <- paste(utils::head(x_i_s, -1), collapse = " & ")

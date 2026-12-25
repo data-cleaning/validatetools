@@ -56,10 +56,15 @@ simplify_non_constraining <- function(cond_expr, vals){
   cond_expr
 }
 
+# Remove the clauses that imply another clause of the same rule: `x > 0 | x > 1` equals `x > 0`.
 simplify_dnf <- function(cond_expr, vals){
   clauses <- as_dnf(cond_expr)
   rm <- integer()
   for (i in seq_along(clauses)){
+    # Equal clauses imply each other. A clause that is already removed may not remove the other one.
+    if (i %in% rm){
+      next
+    }
     clause_neg <- invert_or_negate(clauses[[i]])
     for (j in seq_along(clauses)){
       

@@ -70,7 +70,8 @@ remove_redundancy <- function(x, ..., verbose = interactive()){
   }
   vals[can_be_checked] <- lapply(dnf_set, as.expression)
   vals <- unlist(vals) # this removes empty expressions
-  do.call(validate::validator, vals)
+  # `as.list()`: vals is NULL when all rules are redundant, i.e. always true
+  do.call(validate::validator, as.list(vals))
 }
 
 # utility function for checking if rule i is redundant.
