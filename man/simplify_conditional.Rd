@@ -2,21 +2,36 @@
 % Please edit documentation in R/simplify_conditional.R
 \name{simplify_conditional}
 \alias{simplify_conditional}
-\title{Simplify conditional statements}
+\title{Simplify if-rules}
 \usage{
 simplify_conditional(x, ...)
 }
 \arguments{
-\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the validation rules.}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules. The rules should not contradict each
+other, see \code{\link[=is_infeasible]{is_infeasible()}}.}
 
 \item{...}{not used.}
 }
 \value{
-\code{\link[validate:validator]{validate::validator()}} simplified rule set.
+\code{\link[validate:validator]{validate::validator()}} object with the simplified rules.
 }
 \description{
-Conditional rules (if-rules) may be constrained by the others rules in a validation rule set.
-This procedure tries to simplify conditional statements.
+An if-rule can have parts that are not needed, because of the other rules. This function removes
+them. The result accepts exactly the same data as the original rule set.
+}
+\details{
+An if-rule is the same as an "or": \code{if (A) B} equals \code{!A | B}. The function removes a part in
+three cases:
+\itemize{
+\item \strong{a part that can never be true} (\emph{non-relaxing}). With the rule \code{age < 12}, the rule
+\code{if (income > 0) age >= 16} becomes \code{income <= 0}.
+\item \strong{a part that is always true} (\emph{non-constraining}). Then the other parts are not needed. The
+rules \code{if (age < 16) income == 0} and \code{if (age >= 16) income >= 0} together mean that
+\code{income >= 0} for everybody, so the second rule becomes \code{income >= 0}.
+\item \strong{a part that repeats another part}: \code{if (x > 0 & x > 1) y > 0} becomes \code{if (x > 1) y > 0}.
+}
+
+Rules that can not be simplified keep their original form.
 }
 \section{Metadata}{
 
@@ -24,37 +39,60 @@ Rules keep their name, label and other metadata. A rule that is changed has orig
 "validatetools", and the original rule is added to its description.
 }
 
+\section{Supported rules}{
+
+
+The functions use rules about one record with:
+\itemize{
+\item linear equations and inequalities: \code{profit == turnover - cost}, \code{x + 2 * y <= 10}, \code{x != 1};
+\item a ratio with a constant: \code{cost / turnover >= 0.6}, and \code{in_range(age, 0, 120)};
+\item categories: \code{job \%in\% c("employed", "none")}, \code{job != "none"};
+\item logical variables: \code{has_job == TRUE};
+\item combinations of these with \code{if}, \code{&}, \code{|} and \code{!}.
+}
+
+Other rules are ignored with a warning, for example rules with \code{mean(x)}, \code{is.na(x)}, \code{x * y},
+\code{log(x)} or regular expressions. So a contradiction with such a rule is not found.
+
+Missing values are not taken into account: a variable is assumed to have a value.
+
+Very small differences are not seen: two numbers should differ at least 0.00001, or 1e-9 times
+the largest number with which the variable is compared.
+}
+
 \examples{
-library(validate)
-
-# superfluous conditions
+# `age >= 16` can never be true, so nobody has an income
 rules <- validator(
-  r1 = if (x > 0) x < 1,
-  r2 = if (y > 0 && y > 1) z > 0
+  r1 = if (income > 0) age >= 16,
+  r2 = age < 12
 )
-# r1: x > 0 is superfluous because r1 equals (x <= 0) | (x < 1)
-# r2: y > 0 is superfluous because r2 equals (y <= 0) | (y <= 1) | (z > 0)
 simplify_conditional(rules)
 
-# non-relaxing clause
-rules <- validator( r1 = if (x > 1) y > 3
-                  , r2 = y < 2
-                  )
-# y > 3 is always FALSE so r1 can be simplified
+# `income >= 0` is always true, so the condition of r2 is not needed
+rules <- validator(
+  r1 = if (age < 16) income == 0,
+  r2 = if (age >= 16) income >= 0
+)
 simplify_conditional(rules)
 
-# non-constraining clause
-rules <- validator( r1 = if (x > 0) y > 0
-                  , r2 = if (x < 1) y > 1
-                  )
-simplify_conditional(rules)
-
-rules <- validator( r1 = if (A == "a1") x > 0
-                  , r2 = if (A == "a2") x > 1
-                  , r3 = A == "a1"
-                  )
+# `income > 0` is not needed
+rules <- validator(
+  r1 = if (income > 0 & income > 1000) age >= 18
+)
 simplify_conditional(rules)
 }
 \references{
-TODO non-constraining, non-relaxing
+Statistical Data Cleaning with Applications in R (2018), Chapter 8, M. van der Loo
+and E. de Jonge
 }
+\seealso{
+Other redundancy:
+\code{\link[=detect_fixed_variables]{detect_fixed_variables()}},
+\code{\link[=detect_redundancy]{detect_redundancy()}},
+\code{\link[=is_implied_by]{is_implied_by()}},
+\code{\link[=remove_redundancy]{remove_redundancy()}},
+\code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}},
+\code{\link[=simplify_rules]{simplify_rules()}},
+\code{\link[=substitute_values]{substitute_values()}}
+}
+\concept{redundancy}

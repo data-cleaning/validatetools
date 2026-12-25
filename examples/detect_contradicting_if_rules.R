@@ -1,18 +1,19 @@
+# These rules can only be satisfied when nobody is self-employed
 rules <- validator(
-  if (nace == "a") export == "y",
-  if (nace == "a")  export == "n"
+  hours_min = if (job == "self-employed") hours >= 10,
+  hours_max = if (job == "self-employed") hours < 5
 )
 
-conflicts <- detect_contradicting_if_rules(rules, verbose=TRUE)
+# there is no contradiction, as long as nobody is self-employed
+is_infeasible(rules, verbose = FALSE)
 
-print(conflicts)
+conflicts <- detect_contradicting_if_rules(rules, verbose = TRUE)
+conflicts
 
-
-# this creates a implicit contradiction when income > 0
+# A chain: if you have an income you have a job, and with a job you have no income
 rules <- validator(
   rule1 = if (income > 0) job == "yes",
   rule2 = if (job == "yes") income == 0
 )
 
-conflicts <- detect_contradicting_if_rules(rules, verbose=TRUE)
-
+detect_contradicting_if_rules(rules, verbose = TRUE)

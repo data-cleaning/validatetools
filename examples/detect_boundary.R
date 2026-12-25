@@ -1,15 +1,17 @@
 rules <- validator(
-  x >= 1,
-  x + y <= 10,
-  y >= 6
+  job   %in% c("employed", "none"),
+  hours >= 0,
+  hours + travel_time <= 60,
+  travel_time >= 5,
+  if (job == "none") hours == 0,
+  hours > 10
 )
 
+# `hours` can not be more than 55, because of the travel time
 detect_boundary_num(rules)
 
-rules <- validator(
-  job %in% c("yes", "no"),
-  if (job == "no") income == 0,
-  income > 0
-)
-
+# "none" is not possible, because `hours` is always more than 10
 detect_boundary_cat(rules)
+
+# also show the categories that are not allowed
+detect_boundary_cat(rules, as_df = TRUE)

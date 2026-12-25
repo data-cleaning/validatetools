@@ -1,24 +1,29 @@
-#' Detect the allowed range for numerical variables
-#' 
-#' Detect for each numerical variable in a validation rule set, what its maximum and minimum
-#' allowed values are. The rule set may constrain numerical variables to a subset of their values.
-#' This allows for manual rule set checking: does rule set `x` overly constrain numerical values?
-#' 
-#' This procedure only finds minimum and maximum values, but misses gaps. A bound can be a value
-#' that is not allowed itself: the lower bound of `x > 1` is 1. Variables without a bound have
-#' `-Inf` or `Inf`.
-#' 
-#' @seealso [detect_fixed_variables()]
-#' @references Statistical Data Cleaning with R (2017), Chapter 8, M. van der Loo, E. de Jonge
+#' Which range of values is allowed for numerical variables?
+#'
+#' Finds the lowest and highest value of each numerical variable that is allowed by the combination
+#' of all rules. This is an easy check with common sense: is it right that `income` can not be
+#' larger than 5000? If not, one of the rules is too strict.
+#'
+#' - `-Inf` and `Inf` mean that the rules have no lower or upper bound.
+#' - A bound can be a value that is not allowed itself: the lower bound of `x > 1` is 1.
+#' - Values within the range are not always allowed: the rule `x < 1 | x > 5` leaves a gap that is
+#'   not shown.
+#'
+#' @inheritSection validatetools Supported rules
+#' @seealso [detect_fixed_variables()] for variables with only one possible value.
+#' @references Statistical Data Cleaning with Applications in R (2018), Chapter 8, M. van der Loo
+#'   and E. de Jonge
 #' @references Simplifying constraints in data editing (2015). Technical Report 2015|18, Statistics
-#' Netherlands, J. Daalmans
+#'   Netherlands, J. Daalmans
 #' @example ./examples/detect_boundary.R
 #' @export
-#' @param x [validate::validator()] object, rule set to be checked
-#' @param eps detected fixed values will have this precision.
-#' @param ... currently not used
+#' @param x [validate::validator()] object with the rules. The rules should not contradict each
+#'   other, see [is_infeasible()].
+#' @param eps precision of the bounds: they are rounded to this value.
+#' @param ... not used
 #' @family feasibility
-#' @return [data.frame()] with columns "variable", "lowerbound", "upperbound".
+#' @return [data.frame()] with a row for each numerical variable and columns "variable",
+#'   "lowerbound" and "upperbound".
 detect_boundary_num <- function(x, eps = 1e-8, ...){
   x <- check_validator(x)
   boundary_num(clauses_to_miprules(to_feasible_clauses(x)), eps)
@@ -48,19 +53,27 @@ solve_boundary <- function(mr, variable, sign){
 }
 
 
-#' Detect domains for categorical variables
-#' 
-#' Detect the allowed values for categorical and logical variables: the rule set may constrain
-#' the categorical variables to a subset of their values.
-#' `detect_boundary_cat()` finds the categories that are allowed by the rule set.
+#' Which values are allowed for categorical variables?
+#'
+#' Finds the categories of each categorical variable, and the values of each logical variable, that
+#' are allowed by the combination of all rules. If a category is missing in the result, the rules
+#' make it impossible. Check if that is intended: [detect_contradicting_if_rules()] can show the
+#' cause.
+#'
+#' Only categories that are used in the rules are known. A rule with all categories, e.g.
+#' `job %in% c("employed", "none")`, makes the result complete.
+#'
+#' @inheritSection validatetools Supported rules
 #' @example ./examples/detect_boundary.R
-#' @param x [validate::validator()] object with rules
-#' @param as_df return result as data.frame (before 0.4.5)
+#' @param x [validate::validator()] object with the rules. The rules should not contradict each
+#'   other, see [is_infeasible()].
+#' @param as_df if `TRUE`, return a `data.frame` that also has the categories that are not allowed.
 #' @param ... not used
 #' @family feasibility
-#' @return named `list` with the allowed values of each variable. If `as_df = TRUE` a `data.frame`
-#' with columns `$variable`, `$value`, `$min`, `$max`. Each row is a category/value of a variable:
-#' with `max = 0` it is not allowed, with `min = 1` it is the only allowed value.
+#' @return named `list` with the allowed values of each variable, or `NULL` if there are no
+#'   categorical variables. If `as_df = TRUE`: a `data.frame` with a row for each category and
+#'   columns `variable`, `value`, `min` and `max`. With `max = 0` the category is not allowed, with
+#'   `min = 1` it is the only category that is allowed.
 #' @export
 detect_boundary_cat <- function(x, ..., as_df = FALSE){
   x <- check_validator(x)

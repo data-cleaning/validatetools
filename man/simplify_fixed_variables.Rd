@@ -2,36 +2,45 @@
 % Please edit documentation in R/detect_fixed_variables.R
 \name{simplify_fixed_variables}
 \alias{simplify_fixed_variables}
-\title{Simplify fixed variables}
+\title{Replace variables that can have only one value}
 \usage{
 simplify_fixed_variables(x, eps = 1e-08, ...)
 }
 \arguments{
-\item{x}{\code{\link[validate:validator]{validate::validator()}} object with validation rules}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules.}
 
-\item{eps}{detected fixed values will have this precission.}
+\item{eps}{largest difference between the lowest and highest value of a numerical variable that
+is seen as fixed.}
 
 \item{...}{passed to \code{\link[=substitute_values]{substitute_values()}}.}
 }
 \value{
-\code{\link[validate:validator]{validate::validator()}} object in which
+\code{\link[validate:validator]{validate::validator()}} object in which the fixed variables are replaced with their
+value.
 }
 \description{
-Detect variables of which the values are restricted to a single value by the
-rule set. Simplify the rule set by replacing fixed variables with these values.
+Finds the variables that can have only one value with \code{\link[=detect_fixed_variables]{detect_fixed_variables()}}, and fills in
+these values in all rules with \code{\link[=substitute_values]{substitute_values()}}. The rules become shorter, and a rule such
+as \code{x == 0} is added for each fixed variable, so the result accepts the same data as the
+original.
 }
-\examples{
-library(validate)
-rules <- validator( x >= 0
-                  , x <= 0
-                  )
-detect_fixed_variables(rules)
-simplify_fixed_variables(rules)
+\section{Metadata}{
 
-rules <- validator( x1 + x2 + x3 == 0
-                  , x1 + x2 >= 0
-                  , x3 >= 0
-                  )
+Rules keep their name, label and other metadata. A rule that is changed has origin
+"validatetools", and the original rule is added to its description.
+}
+
+\examples{
+rules <- validator(
+  total   == part_a + part_b,
+  part_a  >= 0,
+  part_b  >= 0,
+  total   <= 0
+)
+
+# parts that are not negative with a total of 0
+detect_fixed_variables(rules)
+
 simplify_fixed_variables(rules)
 }
 \seealso{
@@ -40,6 +49,8 @@ Other redundancy:
 \code{\link[=detect_redundancy]{detect_redundancy()}},
 \code{\link[=is_implied_by]{is_implied_by()}},
 \code{\link[=remove_redundancy]{remove_redundancy()}},
-\code{\link[=simplify_rules]{simplify_rules()}}
+\code{\link[=simplify_conditional]{simplify_conditional()}},
+\code{\link[=simplify_rules]{simplify_rules()}},
+\code{\link[=substitute_values]{substitute_values()}}
 }
 \concept{redundancy}

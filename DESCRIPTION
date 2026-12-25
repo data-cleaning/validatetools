@@ -12,10 +12,13 @@ Description: Rule sets with validation rules may contain redundancies or contrad
 Depends: validate, R (>= 4.1.0)
 License: MIT + file LICENSE
 Encoding: UTF-8
-URL: https://github.com/data-cleaning/validatetools
+URL: https://github.com/data-cleaning/validatetools, https://data-cleaning.github.io/validatetools/
 BugReports: https://github.com/data-cleaning/validatetools/issues
 Imports: methods, stats, utils, lpSolveAPI
 Suggests: testthat,
-    covr
+    covr,
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.2

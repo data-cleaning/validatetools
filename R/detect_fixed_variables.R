@@ -1,14 +1,19 @@
-#' Detect fixed variables
-#' 
-#' Detects variables that are constrained by the rule set to have one fixed value.
-#' To simplify a rule set, these variables can be substituted with their value.
-#' See examples.
+#' Which variables can have only one value?
+#'
+#' Finds variables for which the rules allow exactly one value. For example, `x >= 0` and `x <= 0`
+#' together mean `x == 0`. This may be a mistake in the rules. If it is intended, the rules can be
+#' simplified with [simplify_fixed_variables()].
+#'
+#' @inheritSection validatetools Supported rules
 #' @example ./examples/detect_fixed_variables.R
 #' @seealso [simplify_fixed_variables()]
-#' @param x [validate::validator()] object with the validation rules.
-#' @param eps detected fixed values will have this precission.
+#' @param x [validate::validator()] object with the rules. The rules should not contradict each
+#'   other, see [is_infeasible()].
+#' @param eps largest difference between the lowest and highest value of a numerical variable that
+#'   is seen as fixed.
 #' @param ... not used.
 #' @family redundancy
+#' @return named `list` with the value of each fixed variable, or `NULL` if there are none.
 #' @export
 detect_fixed_variables <- function(x, eps = x$options("lin.eq.eps"), ...){
   x <- check_validator(x)
@@ -27,22 +32,26 @@ detect_fixed_variables <- function(x, eps = x$options("lin.eq.eps"), ...){
     as.list(setNames(cat$value, cat$variable)),
     as.list(setNames(as.logical(lgl$value), lgl$variable))
   )
-  if (length(fixed)) fixed
+  if (length(fixed)) fixed else NULL
 }
 
-#' Simplify fixed variables
-#' 
-#' Detect variables of which the values are restricted to a single value by the
-#' rule set. Simplify the rule set by replacing fixed variables with these values.
-#' 
-#'   
+#' Replace variables that can have only one value
+#'
+#' Finds the variables that can have only one value with [detect_fixed_variables()], and fills in
+#' these values in all rules with [substitute_values()]. The rules become shorter, and a rule such
+#' as `x == 0` is added for each fixed variable, so the result accepts the same data as the
+#' original.
+#'
+#' @inheritSection substitute_values Metadata
 #' @export
 #' @example ./examples/detect_fixed_variables.R
-#' @param x [validate::validator()] object with validation rules
-#' @param eps detected fixed values will have this precission.
+#' @param x [validate::validator()] object with the rules.
+#' @param eps largest difference between the lowest and highest value of a numerical variable that
+#'   is seen as fixed.
 #' @param ... passed to [substitute_values()].
 #' @family redundancy
-#' @return [validate::validator()] object in which 
+#' @return [validate::validator()] object in which the fixed variables are replaced with their
+#'   value.
 simplify_fixed_variables <- function(x, eps = 1e-8, ...){
   x <- check_validator(x)
   fv <- detect_fixed_variables(x, eps = eps, ...)

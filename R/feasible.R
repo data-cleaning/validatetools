@@ -1,19 +1,24 @@
-#' Check the feasibility of a rule set
-#' 
-#' An infeasible rule set cannot be satisfied by any data because of internal 
-#' contradictions: the combination of the rules make it inconsistent.
-#' This function checks whether the record-wise linear,
-#' categorical and conditional rules in a rule set are consistent.
-#' Note that is it wise to also check `detect_contradicting_if_rules()`: 
-#' conditional If-rules
-#' may not be strictly inconsistent, but can be semantically inconsistent.
-#'  
+#' Do the rules contradict each other?
+#'
+#' A rule set is *infeasible* when no record can satisfy all its rules, because some of them
+#' contradict each other. For example `age >= 18` and `age < 12`. With such a rule set every record
+#' is wrong, so the contradiction has to be solved first: most other functions of this package stop
+#' with an error.
+#'
+#' If the result is `TRUE`, use [detect_infeasible_rules()] to find a rule that causes the problem
+#' and [is_contradicted_by()] to see with which rules it conflicts.
+#'
+#' If the result is `FALSE` there is at least one record that satisfies all rules. That does not
+#' mean that the rules are what you intended: also check [detect_contradicting_if_rules()].
+#'
+#' @inheritSection validatetools Supported rules
 #' @example ./examples/feasible.R
-#' @param x `validator` object with validation rules.
+#' @param x [validate::validator()] object with the rules.
 #' @param ... not used
-#' @param verbose if `TRUE` print information to the console
+#' @param verbose if `TRUE`, print advice on what to do next. The default is `TRUE` in an
+#'   interactive session.
 #' @family feasibility
-#' @return TRUE or FALSE
+#' @return `TRUE` if the rules contradict each other, otherwise `FALSE`.
 #' @export
 is_infeasible <- function(x, ..., verbose = interactive()){
   x <- check_validator(x)
@@ -40,23 +45,23 @@ is_infeasible <- function(x, ..., verbose = interactive()){
 }
 
 
-#' Make an infeasible system feasible.
-#' 
-#' Make an infeasible system feasible, by removing the minimum (weighted) number of rules, such
-#' that the remaining rules are not conflicting. This function uses [detect_infeasible_rules()] for
-#' determining the rules to be removed. Note that this may not result in your desired system,
-#' because some rules may be more important.  This can be mediated by supplying weights for the
-#' rules. Default weight is 1.
-#' 
-#' Also `make_feasible()` does not check for contradictions in `if` rules, so it is wise to also
-#' check `detect_contradicting_if_rules()` after making the system feasible.
+#' Remove rules that cause a contradiction
+#'
+#' Removes the rules that are found by [detect_infeasible_rules()], so the remaining rules do not
+#' contradict each other.
+#'
+#' This is a quick way to continue with a rule set, but it removes rules that someone has written
+#' for a reason. It is often better to look at the contradiction with [is_contradicted_by()] and to
+#' correct the rule that is wrong. Use `weight` to protect the rules that you trust.
+#'
 #' @export
-#' @param x [validate::validator()] object with the validation rules.
-#' @param ... passed to [detect_infeasible_rules()]
-#' @param verbose if `TRUE` print information to the console
+#' @param x [validate::validator()] object with the rules.
+#' @param ... passed to [detect_infeasible_rules()], e.g. `weight`.
+#' @param verbose if `TRUE`, print the result with the text of the rules. The default is `TRUE` in
+#'   an interactive session.
 #' @family feasibility
 #' @example ./examples/feasible.R
-#' @return [validate::validator()] object with feasible rules.
+#' @return [validate::validator()] object without the rules that cause a contradiction.
 make_feasible <- function(x, ..., verbose = interactive()){
   dropping <- detect_infeasible_rules(x, ..., verbose = verbose) 
   
@@ -69,21 +74,30 @@ make_feasible <- function(x, ..., verbose = interactive()){
   select_rules(x, !names(x) %in% dropping)
 }
 
-#' Detect which rules cause infeasibility
-#' 
-#' Detect which rules cause infeasibility. This methods tries to remove the minimum number of rules
-#' to make the system mathematically feasible. Note that this may not result in your desired
-#' system, because some rules may be more important to you than others. This can be mitigated by
-#' supplying weights for the rules. Default weight is 1.
+#' Which rules should be removed to solve a contradiction?
+#'
+#' Finds the smallest number of rules that have to be removed, such that the other rules do not
+#' contradict each other.
+#'
+#' A contradiction always has several rules, and the function can not know which of them is wrong.
+#' For `age >= 18` and `age < 12` it is enough to remove one of both. If several solutions are
+#' equally good, the first rules are chosen. So see the result as a starting point:
+#'
+#' - use [is_contradicted_by()] to find the other rules of the contradiction;
+#' - use `weight` for rules that you want to keep. The function minimizes the total weight of the
+#'   rules that are removed. Rules with weight `Inf` are never removed.
+#'
 #' @export
 #' @example ./examples/feasible.R
-#' @param x [validate::validator()] object with rules
-#' @param weight optional named [numeric()] with weights. Unnamed variables in the weight are given
-#' the default weight `1`.
+#' @param x [validate::validator()] object with the rules.
+#' @param weight named `numeric` with the weight of rules, e.g. `c(rule1 = 10)`. Rules that are not
+#'   mentioned have weight 1.
 #' @family feasibility
 #' @param ... not used
-#' @param verbose if `TRUE` it prints the infeasible rules that have been found.
-#' @return `character` with the names of the rules that are causing infeasibility.
+#' @param verbose if `TRUE`, print the result with the text of the rules. The default is `TRUE` in
+#'   an interactive session.
+#' @return `character` with the names of the rules to remove. It is empty if there is no
+#'   contradiction.
 detect_infeasible_rules <- function(x, weight = numeric(), ..., verbose = interactive()){
   x <- check_validator(x)
   check_weight(weight, names(x))

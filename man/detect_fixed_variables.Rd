@@ -2,34 +2,59 @@
 % Please edit documentation in R/detect_fixed_variables.R
 \name{detect_fixed_variables}
 \alias{detect_fixed_variables}
-\title{Detect fixed variables}
+\title{Which variables can have only one value?}
 \usage{
 detect_fixed_variables(x, eps = x$options("lin.eq.eps"), ...)
 }
 \arguments{
-\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the validation rules.}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules. The rules should not contradict each
+other, see \code{\link[=is_infeasible]{is_infeasible()}}.}
 
-\item{eps}{detected fixed values will have this precission.}
+\item{eps}{largest difference between the lowest and highest value of a numerical variable that
+is seen as fixed.}
 
 \item{...}{not used.}
 }
-\description{
-Detects variables that are constrained by the rule set to have one fixed value.
-To simplify a rule set, these variables can be substituted with their value.
-See examples.
+\value{
+named \code{list} with the value of each fixed variable, or \code{NULL} if there are none.
 }
-\examples{
-library(validate)
-rules <- validator( x >= 0
-                  , x <= 0
-                  )
-detect_fixed_variables(rules)
-simplify_fixed_variables(rules)
+\description{
+Finds variables for which the rules allow exactly one value. For example, \code{x >= 0} and \code{x <= 0}
+together mean \code{x == 0}. This may be a mistake in the rules. If it is intended, the rules can be
+simplified with \code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}}.
+}
+\section{Supported rules}{
 
-rules <- validator( x1 + x2 + x3 == 0
-                  , x1 + x2 >= 0
-                  , x3 >= 0
-                  )
+
+The functions use rules about one record with:
+\itemize{
+\item linear equations and inequalities: \code{profit == turnover - cost}, \code{x + 2 * y <= 10}, \code{x != 1};
+\item a ratio with a constant: \code{cost / turnover >= 0.6}, and \code{in_range(age, 0, 120)};
+\item categories: \code{job \%in\% c("employed", "none")}, \code{job != "none"};
+\item logical variables: \code{has_job == TRUE};
+\item combinations of these with \code{if}, \code{&}, \code{|} and \code{!}.
+}
+
+Other rules are ignored with a warning, for example rules with \code{mean(x)}, \code{is.na(x)}, \code{x * y},
+\code{log(x)} or regular expressions. So a contradiction with such a rule is not found.
+
+Missing values are not taken into account: a variable is assumed to have a value.
+
+Very small differences are not seen: two numbers should differ at least 0.00001, or 1e-9 times
+the largest number with which the variable is compared.
+}
+
+\examples{
+rules <- validator(
+  total   == part_a + part_b,
+  part_a  >= 0,
+  part_b  >= 0,
+  total   <= 0
+)
+
+# parts that are not negative with a total of 0
+detect_fixed_variables(rules)
+
 simplify_fixed_variables(rules)
 }
 \seealso{
@@ -39,7 +64,9 @@ Other redundancy:
 \code{\link[=detect_redundancy]{detect_redundancy()}},
 \code{\link[=is_implied_by]{is_implied_by()}},
 \code{\link[=remove_redundancy]{remove_redundancy()}},
+\code{\link[=simplify_conditional]{simplify_conditional()}},
 \code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}},
-\code{\link[=simplify_rules]{simplify_rules()}}
+\code{\link[=simplify_rules]{simplify_rules()}},
+\code{\link[=substitute_values]{substitute_values()}}
 }
 \concept{redundancy}

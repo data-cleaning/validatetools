@@ -2,52 +2,55 @@
 % Please edit documentation in R/contradicted.R
 \name{is_contradicted_by}
 \alias{is_contradicted_by}
-\title{Find out which rules are conflicting}
+\title{Which rules contradict a rule?}
 \usage{
 is_contradicted_by(x, rule_name, verbose = interactive())
 }
 \arguments{
-\item{x}{\code{\link[validate:validator]{validate::validator()}} object with rules.}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules.}
 
-\item{rule_name}{\code{character} with the names of the rules that are causing infeasibility.}
+\item{rule_name}{\code{character} with the names of one or more rules.}
 
-\item{verbose}{if \code{TRUE} prints the conflicting rules.}
+\item{verbose}{if \code{TRUE}, print the result with the text of the rules. The default is \code{TRUE} in
+an interactive session.}
 }
 \value{
-\code{character} with the names of the conflicting rules, in the order of the rule set.
+\code{character} with the names of the conflicting rules, in the order of the rule set. It is
+empty if there is no conflict.
 }
 \description{
-Find out for a contradicting rule which rules are conflicting. This helps in determining and
-assessing conflicts in rule sets. Which of the rules should stay and which should go?
+Finds the rules that are in conflict with the rules in \code{rule_name}. Use it after
+\code{\link[=detect_infeasible_rules]{detect_infeasible_rules()}}, to see all rules of a contradiction and decide which one is wrong.
 }
 \details{
 The result has the rules that are part of a minimal conflict: a group of rules, including
 \code{rule_name}, that contradict each other, but do not when one of them is left out. Contradictions
-between other rules are not reported. For a large rule set with many overlapping contradictions
-the result can be incomplete: solve the contradictions that were found and check again.
+between other rules are not reported.
+
+For a large rule set with many overlapping contradictions the result can be incomplete: solve
+the contradictions that were found and check again.
 }
 \examples{
-rules <- validator( x > 0)
+rules <- validator(
+  adult = age >= 18,
+  child = age < 12,
+  work  = if (income > 0) age >= 15
+)
 
+# no age can satisfy both `adult` and `child`
 is_infeasible(rules)
 
-# infeasible system!
-rules <- validator( rule1 = x > 0
-                  , rule2 = x < 0
-                  )
+# removing one rule is enough
+detect_infeasible_rules(rules, verbose = TRUE)
 
-is_infeasible(rules)
+# with which rules is it in conflict?
+is_contradicted_by(rules, "adult", verbose = TRUE)
 
-detect_infeasible_rules(rules, verbose=TRUE)
+# `adult` is right, so keep it: `child` is now chosen
+detect_infeasible_rules(rules, weight = c(adult = Inf), verbose = TRUE)
 
-# but we want to keep rule1, so specify that it has an Inf weight
-detect_infeasible_rules(rules, weight=c(rule1=Inf), verbose=TRUE)
-
-# detect and remove
-make_feasible(rules, weight=c(rule1=Inf), verbose = TRUE)
-
-# find out the conflict with rule2
-is_contradicted_by(rules, "rule2", verbose = TRUE)
+# remove the rule
+make_feasible(rules, weight = c(adult = Inf), verbose = TRUE)
 }
 \seealso{
 Other feasibility:

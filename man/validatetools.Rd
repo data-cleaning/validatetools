@@ -4,50 +4,71 @@
 \name{validatetools}
 \alias{validatetools-package}
 \alias{validatetools}
-\title{Tools for validation rules}
+\title{Find and solve problems in validation rules}
 \description{
-\code{validatetools} is a utility package for managing validation rule sets
-that are defined with \code{\link[validate:validate]{validate::validate()}}. In production systems
-validation rule sets tend to grow organically and accumulate redundant or
-(partially) contradictory rules. \code{validatetools} helps to identify problems
-with large rule sets and includes simplification methods for resolving
-issues.
+Rule sets grow. After a few years nobody knows exactly what is in there: rules contradict each
+other, say the same thing twice, or together do not allow something that is perfectly normal.
+\code{validatetools} finds these problems in rules that are written with \code{\link[validate:validator]{validate::validator()}}, and
+helps to simplify the rules. It only needs the rules, no data.
 }
-\section{Problem detection}{
+\section{Getting started}{
 
+\enumerate{
+\item Do the rules contradict each other? \code{\link[=is_infeasible]{is_infeasible()}} tells you. If so, find the cause with
+\code{\link[=detect_infeasible_rules]{detect_infeasible_rules()}} and \code{\link[=is_contradicted_by]{is_contradicted_by()}}.
+\item Do the if-rules make something impossible? Use \code{\link[=detect_contradicting_if_rules]{detect_contradicting_if_rules()}}.
+\item Are the values that are allowed as you expect? Look at \code{\link[=detect_boundary_num]{detect_boundary_num()}} and
+\code{\link[=detect_boundary_cat]{detect_boundary_cat()}}.
+\item Make the rules simpler with \code{\link[=simplify_rules]{simplify_rules()}}, or find rules that are not needed with
+\code{\link[=detect_redundancy]{detect_redundancy()}}.
+}
 
-The following methods allow for problem detection:
+See \code{vignette("clean_up_rules")} for an example with all steps, and \code{vignette("how_it_works")}
+for the method.
+}
+
+\section{Terms}{
 
 \itemize{
-\item \code{\link[=is_infeasible]{is_infeasible()}} checks a rule set for feasibility, i.e.
-if it contains contradicting rules making it infeasible. An infeasible system must be
-corrected to be useful, because  it means that no record can satisfy all rules.
-\item \code{\link[=detect_infeasible_rules]{detect_infeasible_rules()}} detects which rules cause infeasibility.
-\item \code{\link[=detect_contradicting_if_rules]{detect_contradicting_if_rules()}} detects which \code{if} rules are conflicting.
-\item \code{\link[=detect_boundary_num]{detect_boundary_num()}} shows for each numerical variable the allowed range of values.
-\item \code{\link[=detect_boundary_cat]{detect_boundary_cat()}} shows for each categorical variable the allowed range of values.
-\item \code{\link[=detect_fixed_variables]{detect_fixed_variables()}} shows variables whose value is fixated by the rule set.
-\item \code{\link[=detect_redundancy]{detect_redundancy()}} shows which rules are already implied by other rules.
+\item \strong{infeasible}: no record can satisfy all rules, because they contradict each other.
+\item \strong{redundant}: a rule that is not needed, because it follows from the other rules.
+\item \strong{implied by}: \code{age > 12} is implied by \code{age > 18}, because it follows from it.
+\item \strong{fixed variable}: a variable that can have only one value.
+\item \strong{boundary}: the lowest and highest value that a variable can have.
 }
 }
 
-\section{Simplifying rule set}{
+\section{Supported rules}{
 
 
-The following methods detect possible simplifications and apply them to a rule set.
-
+The functions use rules about one record with:
 \itemize{
-\item \code{\link[=substitute_values]{substitute_values()}}: replace variables with constants.
-\item \code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}}: substitute the fixed variables with their values in a rule
-set.
-\item \code{\link[=simplify_conditional]{simplify_conditional()}}: remove redundant (parts of) conditional rules.
-\item \code{\link[=remove_redundancy]{remove_redundancy()}}: remove redundant rules.
+\item linear equations and inequalities: \code{profit == turnover - cost}, \code{x + 2 * y <= 10}, \code{x != 1};
+\item a ratio with a constant: \code{cost / turnover >= 0.6}, and \code{in_range(age, 0, 120)};
+\item categories: \code{job \%in\% c("employed", "none")}, \code{job != "none"};
+\item logical variables: \code{has_job == TRUE};
+\item combinations of these with \code{if}, \code{&}, \code{|} and \code{!}.
 }
+
+Other rules are ignored with a warning, for example rules with \code{mean(x)}, \code{is.na(x)}, \code{x * y},
+\code{log(x)} or regular expressions. So a contradiction with such a rule is not found.
+
+Missing values are not taken into account: a variable is assumed to have a value.
+
+Very small differences are not seen: two numbers should differ at least 0.00001, or 1e-9 times
+the largest number with which the variable is compared.
+}
+
+\section{Options}{
+
+
+A check that takes more than 60 seconds stops with an error. Change the number of seconds with
+\code{options(validatetools.timeout = 600)}.
 }
 
 \references{
-Statistical Data Cleaning with Applications in R, Mark van der Loo and Edwin de
-Jonge, ISBN: 978-1-118-89715-7
+Statistical Data Cleaning with Applications in R (2018), Mark van der Loo and Edwin
+de Jonge, ISBN: 978-1-118-89715-7
 }
 \seealso{
 Useful links:

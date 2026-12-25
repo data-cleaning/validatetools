@@ -7,28 +7,32 @@
 simplify_rules(.x, .values = list(), ...)
 }
 \arguments{
-\item{.x}{\code{\link[validate:validator]{validate::validator()}} object with the rules to be simplified.}
+\item{.x}{\code{\link[validate:validator]{validate::validator()}} object with the rules.}
 
-\item{.values}{optional named list with values that will be substituted.}
+\item{.values}{named \code{list} with values of variables, for example to get the rules for one
+group.}
 
-\item{...}{parameters that will be used to substitute values.}
+\item{...}{values of variables, e.g. \code{job = "none"}. Can be combined with \code{.values}.}
+}
+\value{
+\code{\link[validate:validator]{validate::validator()}} object with the simplified rules.
 }
 \description{
-Simplifies a rule set set by applying different simplification methods. This is a convenience
-function that  works in common cases. The following simplification methods are executed:
-\itemize{
-\item \code{\link[=substitute_values]{substitute_values()}}: filling in any parameters that are supplied via \code{.values} or \code{...}.
-\item \code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}}: find out if there are fixed values. If this is the case,
-they are substituted.
-\item \code{\link[=simplify_conditional]{simplify_conditional()}}: Simplify conditional statements, by removing clauses that are
-superfluous.
-\item \code{\link[=remove_redundancy]{remove_redundancy()}}: remove redundant rules.
-}
-For more control, these methods can be called separately.
+Applies all simplifications of this package. The result has fewer or shorter rules, and accepts
+the same data as the original rule set. These steps are executed:
 }
 \details{
-Note that it is wise to call \code{\link[=detect_contradicting_if_rules]{detect_contradicting_if_rules()}}
-before calling this function.
+\enumerate{
+\item \code{\link[=substitute_values]{substitute_values()}}: fill in the values that you supply, if any.
+\item \code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}}: replace variables that can have only one value.
+\item \code{\link[=simplify_conditional]{simplify_conditional()}}: remove parts of if-rules that are not needed.
+\item \code{\link[=remove_redundancy]{remove_redundancy()}}: remove rules that follow from the other rules.
+}
+
+Use the separate functions if you want to check each step.
+
+Solve problems in the rules first, with \code{\link[=is_infeasible]{is_infeasible()}} and \code{\link[=detect_contradicting_if_rules]{detect_contradicting_if_rules()}}.
+Otherwise a mistake is simplified too, and is more difficult to recognize.
 }
 \section{Metadata}{
 
@@ -36,15 +40,39 @@ Rules keep their name, label and other metadata. A rule that is changed has orig
 "validatetools", and the original rule is added to its description.
 }
 
+\section{Supported rules}{
+
+
+The functions use rules about one record with:
+\itemize{
+\item linear equations and inequalities: \code{profit == turnover - cost}, \code{x + 2 * y <= 10}, \code{x != 1};
+\item a ratio with a constant: \code{cost / turnover >= 0.6}, and \code{in_range(age, 0, 120)};
+\item categories: \code{job \%in\% c("employed", "none")}, \code{job != "none"};
+\item logical variables: \code{has_job == TRUE};
+\item combinations of these with \code{if}, \code{&}, \code{|} and \code{!}.
+}
+
+Other rules are ignored with a warning, for example rules with \code{mean(x)}, \code{is.na(x)}, \code{x * y},
+\code{log(x)} or regular expressions. So a contradiction with such a rule is not found.
+
+Missing values are not taken into account: a variable is assumed to have a value.
+
+Very small differences are not seen: two numbers should differ at least 0.00001, or 1e-9 times
+the largest number with which the variable is compared.
+}
+
 \examples{
-rules <- validator( x > 0
-                  , if (x > 0) y == 1
-                  , A \%in\% c("a1", "a2")
-                  , if (A == "a1") y > 1
-                  )
+rules <- validator(
+  rule1 = if (age < 16) income == 0,
+  rule2 = job \%in\% c("yes", "no"),
+  rule3 = if (job == "yes") income > 0
+)
 
-simplify_rules(rules)
+# which rules are left for somebody with a job?
+simplify_rules(rules, job = "yes")
 
+# and for a child?
+simplify_rules(rules, age = 13)
 }
 \seealso{
 Other redundancy:
@@ -52,6 +80,8 @@ Other redundancy:
 \code{\link[=detect_redundancy]{detect_redundancy()}},
 \code{\link[=is_implied_by]{is_implied_by()}},
 \code{\link[=remove_redundancy]{remove_redundancy()}},
-\code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}}
+\code{\link[=simplify_conditional]{simplify_conditional()}},
+\code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}},
+\code{\link[=substitute_values]{substitute_values()}}
 }
 \concept{redundancy}

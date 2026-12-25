@@ -2,56 +2,67 @@
 % Please edit documentation in R/implied_by.R
 \name{is_implied_by}
 \alias{is_implied_by}
-\title{Find which rule(s) imply a rule}
+\title{Why is a rule superfluous?}
 \usage{
 is_implied_by(x, rule_name, ..., verbose = interactive())
 }
 \arguments{
-\item{x}{\code{\link[validate:validator]{validate::validator()}} object with rule}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules.}
 
-\item{rule_name}{\code{character} with the names of the rules to be checked}
+\item{rule_name}{\code{character} with the names of the rules to be checked.}
 
 \item{...}{not used}
 
-\item{verbose}{if \code{TRUE} print information to the console}
+\item{verbose}{if \code{TRUE}, print the result with the text of the rules. The default is \code{TRUE} in
+an interactive session.}
 }
 \value{
-\code{character} with the names of the rule that cause the implication.
+\code{character} with the names of the rules that imply \code{rule_name}. It is empty if the rule
+is not redundant.
 }
 \description{
-Find out which rules are causing rule_name(s) to be redundant.
-A rule set can contain rules that are implied by the other rules, so it is
-superfluous, see examples.
+Finds the rules from which a redundant rule follows. Use it to check the result of
+\code{\link[=detect_redundancy]{detect_redundancy()}}: is the rule really superfluous, or is one of the other rules wrong?
+}
+\details{
+The result has all rules that are used in an explanation. If there is more than one explanation,
+the rules of these explanations are combined. Only the names in \code{rule_name} are not used as
+explanation, so check rules that say the same one at a time.
 }
 \examples{
-rules <- validator( rule1 = x > 1
-                  , rule2 = x > 2
-                  )
-
-# rule1 is superfluous
-remove_redundancy(rules, verbose=TRUE)
-
-# rule 1 is implied by rule 2
-is_implied_by(rules, "rule1", verbose=TRUE)
-
-rules <- validator( rule1 = x > 2
-                  , rule2 = x > 2
+rules <- validator(
+  rule1 = age > 12,
+  rule2 = age > 18
 )
 
-# standout: rule1 and rule2, oldest rules wins
-remove_redundancy(rules, verbose=TRUE)
-
-# Note that detection signifies both rules!
+# rule1 is not needed
 detect_redundancy(rules)
 
+# because it follows from rule2
+is_implied_by(rules, "rule1", verbose = TRUE)
 
+remove_redundancy(rules, verbose = TRUE)
+
+# Two rules that say the same
+rules <- validator(
+  rule1 = if (job == "none") income == 0,
+  rule2 = if (income != 0) job != "none"
+)
+
+# both are redundant, because of the other one
+detect_redundancy(rules)
+
+# but only the last one is removed
+remove_redundancy(rules, verbose = TRUE)
 }
 \seealso{
 Other redundancy:
 \code{\link[=detect_fixed_variables]{detect_fixed_variables()}},
 \code{\link[=detect_redundancy]{detect_redundancy()}},
 \code{\link[=remove_redundancy]{remove_redundancy()}},
+\code{\link[=simplify_conditional]{simplify_conditional()}},
 \code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}},
-\code{\link[=simplify_rules]{simplify_rules()}}
+\code{\link[=simplify_rules]{simplify_rules()}},
+\code{\link[=substitute_values]{substitute_values()}}
 }
 \concept{redundancy}

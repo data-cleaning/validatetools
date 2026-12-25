@@ -1,16 +1,19 @@
-library(validate)
-rules <- validator( rule1 = z > 1
-                  , rule2 = y > z
-                  )
-# rule1 is dropped, since it always is true
-substitute_values(rules, list(z=2))
+rules <- validator(
+  rule1 = height <= max_height,
+  rule2 = if (job == "employed") age >= 16
+)
 
-# you can also supply the values as separate parameters
-substitute_values(rules, z = 2)
+# fill in a parameter
+substitute_values(rules, max_height = 250)
 
-# you can choose to not add substituted values as a constraint
-substitute_values(rules, z = 2, .add_constraints = FALSE)
+# the same, with a list
+substitute_values(rules, list(max_height = 250))
 
-rules <- validator( rule1 = if (gender == "male") age >= 18 )
-substitute_values(rules, gender="male")
-substitute_values(rules, gender="female")
+# without a rule for the value
+substitute_values(rules, max_height = 250, .add_constraints = FALSE)
+
+# the condition of rule2 is true
+substitute_values(rules, job = "employed")
+
+# rule2 is always true for other jobs, so it is removed
+substitute_values(rules, job = "none")

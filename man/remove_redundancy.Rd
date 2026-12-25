@@ -2,52 +2,74 @@
 % Please edit documentation in R/redundancy.R
 \name{remove_redundancy}
 \alias{remove_redundancy}
-\title{Remove redundant rules}
+\title{Remove superfluous rules}
 \usage{
 remove_redundancy(x, ..., verbose = interactive())
 }
 \arguments{
-\item{x}{\code{\link[validate:validator]{validate::validator()}} object with validation rules.}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules. The rules should not contradict each
+other, see \code{\link[=is_infeasible]{is_infeasible()}}.}
 
 \item{...}{not used}
 
-\item{verbose}{if \code{TRUE} print the remove rules to the console.}
+\item{verbose}{if \code{TRUE}, print the rules that are removed. The default is \code{TRUE} in an
+interactive session.}
 }
 \value{
-simplified \code{\link[validate:validator]{validate::validator()}} object, in which redundant rules are removed.
+\code{\link[validate:validator]{validate::validator()}} object without the redundant rules.
 }
 \description{
-Simplify a rule set by removing redundant rules, i.e. rules that are implied by other rules.
+Removes the rules that follow from the other rules, see \code{\link[=detect_redundancy]{detect_redundancy()}}. The result
+accepts exactly the same data as the original rule set.
 }
+\details{
+The rules are checked one by one, starting with the last rule. So if two rules say the same, the
+first one is kept.
+
+A redundant rule can still be useful: \code{age > 12} may give a clearer message to users of the data
+than the more complicated rules from which it follows. Look at the rules that are removed before
+you replace the original rule set.
+}
+\section{Metadata}{
+
+Rules keep their name, label and other metadata. A rule that is changed has origin
+"validatetools", and the original rule is added to its description.
+}
+
 \examples{
-rules <- validator( rule1 = x > 1
-                  , rule2 = x > 2
-                  )
-
-# rule1 is superfluous
-remove_redundancy(rules, verbose=TRUE)
-
-# rule 1 is implied by rule 2
-is_implied_by(rules, "rule1", verbose=TRUE)
-
-rules <- validator( rule1 = x > 2
-                  , rule2 = x > 2
+rules <- validator(
+  rule1 = age > 12,
+  rule2 = age > 18
 )
 
-# standout: rule1 and rule2, oldest rules wins
-remove_redundancy(rules, verbose=TRUE)
-
-# Note that detection signifies both rules!
+# rule1 is not needed
 detect_redundancy(rules)
 
+# because it follows from rule2
+is_implied_by(rules, "rule1", verbose = TRUE)
 
+remove_redundancy(rules, verbose = TRUE)
+
+# Two rules that say the same
+rules <- validator(
+  rule1 = if (job == "none") income == 0,
+  rule2 = if (income != 0) job != "none"
+)
+
+# both are redundant, because of the other one
+detect_redundancy(rules)
+
+# but only the last one is removed
+remove_redundancy(rules, verbose = TRUE)
 }
 \seealso{
 Other redundancy:
 \code{\link[=detect_fixed_variables]{detect_fixed_variables()}},
 \code{\link[=detect_redundancy]{detect_redundancy()}},
 \code{\link[=is_implied_by]{is_implied_by()}},
+\code{\link[=simplify_conditional]{simplify_conditional()}},
 \code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}},
-\code{\link[=simplify_rules]{simplify_rules()}}
+\code{\link[=simplify_rules]{simplify_rules()}},
+\code{\link[=substitute_values]{substitute_values()}}
 }
 \concept{redundancy}

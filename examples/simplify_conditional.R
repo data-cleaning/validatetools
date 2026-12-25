@@ -1,29 +1,19 @@
-library(validate)
-
-# superfluous conditions
+# `age >= 16` can never be true, so nobody has an income
 rules <- validator(
-  r1 = if (x > 0) x < 1,
-  r2 = if (y > 0 && y > 1) z > 0
+  r1 = if (income > 0) age >= 16,
+  r2 = age < 12
 )
-# r1: x > 0 is superfluous because r1 equals (x <= 0) | (x < 1)
-# r2: y > 0 is superfluous because r2 equals (y <= 0) | (y <= 1) | (z > 0)
 simplify_conditional(rules)
 
-# non-relaxing clause
-rules <- validator( r1 = if (x > 1) y > 3
-                  , r2 = y < 2
-                  )
-# y > 3 is always FALSE so r1 can be simplified
+# `income >= 0` is always true, so the condition of r2 is not needed
+rules <- validator(
+  r1 = if (age < 16) income == 0,
+  r2 = if (age >= 16) income >= 0
+)
 simplify_conditional(rules)
 
-# non-constraining clause
-rules <- validator( r1 = if (x > 0) y > 0
-                  , r2 = if (x < 1) y > 1
-                  )
-simplify_conditional(rules)
-
-rules <- validator( r1 = if (A == "a1") x > 0
-                  , r2 = if (A == "a2") x > 1
-                  , r3 = A == "a1"
-                  )
+# `income > 0` is not needed
+rules <- validator(
+  r1 = if (income > 0 & income > 1000) age >= 18
+)
 simplify_conditional(rules)

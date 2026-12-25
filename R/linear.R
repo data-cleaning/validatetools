@@ -7,11 +7,17 @@
 # DIFFERS from errorlocate: logarithms are not supported, these are approximated using the values
 # of a record.
 
-#' Check which rules are linear rules.
+#' Which rules are linear?
+#'
+#' A linear rule compares sums of numerical variables, e.g. `profit == turnover - cost` or
+#' `2 * x + y <= 10`.
+#'
 #' @export
-#' @param x [validate::validator()] object containing data validation rules
+#' @param x [validate::validator()] object with the rules.
 #' @param ... not used
-#' @return `logical` indicating which rules are (purely) linear.
+#' @family rule types
+#' @return `logical` with for each rule whether it is linear.
+#' @example examples/linear.R
 is_linear <- function(x, ...){
   if (is.expression(x)){
     return(vapply(x, is_lin_, TRUE))

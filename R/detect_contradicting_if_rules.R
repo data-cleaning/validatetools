@@ -1,23 +1,35 @@
-#' Detect contradictory if-rules
-#' 
-#' Detect whether conditions in conditional if-rules may generate contradictions. Strictly
-#' speaking these rules do not make the rule set infeasible but rather make
-#' the if-condition unsatisfiable. 
-#' Semantically speaking these rules are 
-#' contradicting, because the writer of the rule set did not have the intention 
-#' to make the condition forbidden.
-#' 
-#' In general it detects (variations on) cases where:
-#' 
-#' - `if (A) B` and `if (A) !B`, which probably is not intended, but logically equals `!A`.
-#' - `if (A) B` and `if (B) !A`, which probably is not intended but logically equals `!A`. 
-#' 
-#' See examples for more details.
-#' 
-#' @param x A validator object.
+#' Which if-rules have a condition that can never be true?
+#'
+#' If-rules can contradict each other without making the rule set infeasible. For example:
+#'
+#' ```
+#' if (job == "none") income == 0
+#' if (job == "none") income > 0
+#' ```
+#'
+#' Both rules are satisfied by everybody who has a job, so [is_infeasible()] returns `FALSE`. But
+#' together they say that nobody can have `job == "none"`. That is probably not what was intended.
+#'
+#' The function checks for each if-rule whether its condition is possible, given all rules. It
+#' finds:
+#'
+#' - `if (A) B` and `if (A) !B`: the rules have the same condition and opposite results;
+#' - `if (A) B` and `if (B) !A`: the rules contradict each other in a chain;
+#' - a condition that is not allowed by other rules, e.g. `if (age < 0) ...` and `age >= 0`.
+#'
+#' If a condition is reported, one of the rules is wrong, or the rule set says in a complicated way
+#' that the condition is not allowed. In the last case, replace the rules with that statement, e.g.
+#' `job != "none"`.
+#'
+#' @inheritSection validatetools Supported rules
+#' @param x [validate::validator()] object with the rules. The rules should not contradict each
+#'   other, see [is_infeasible()].
 #' @param ... not used.
-#' @param verbose Logical. If `TRUE`, print the results.
-#' @return A list of contradictions found in the if clauses, or `NULL` if none are found.
+#' @param verbose if `TRUE`, print the result with the text of the rules. The default is `TRUE` in
+#'   an interactive session.
+#' @return named `list` with an element for each condition that is not possible. The name is the
+#'   condition, the value has the names of the rules that contradict each other. `NULL` if there
+#'   are none.
 #' @family feasibility
 #' @example ./examples/detect_contradicting_if_rules.R
 #' @export

@@ -16,253 +16,123 @@ coverage](https://codecov.io/gh/data-cleaning/validatetools/graph/badge.svg)](ht
 
 # validatetools
 
-`validatetools` is a utility package for managing validation rule sets
-that are defined with `validate`. In production systems validation rule
-sets tend to grow organically and accumulate redundant or (partially)
-contradictory rules. `validatetools` helps to identify problems with
-large rule sets and includes simplification methods for resolving
-issues.
+Validation rules describe what correct data looks like. Rule sets grow,
+and after a few years they can contain rules that contradict each other,
+that say the same thing twice, or that together do not allow something
+that is perfectly normal.
+
+`validatetools` finds these problems in rules that are written with
+[`validate`](https://github.com/data-cleaning/validate), and helps to
+simplify them. It only needs the rules, no data.
 
 ## Installation
-
-`validatetools` is available from CRAN and can be installed with
 
 ``` r
 install.packages("validatetools")
 ```
 
-The adventurous can install an (unstable) development version of
-`validatetools` from github with:
+The development version is available from r-universe:
 
 ``` r
-# install.packages("devtools")
-devtools::install_github("data-cleaning/validatetools")
-```
-
-or use
-
-``` r
-install.packages('validatetools', repos = c('https://data-cleaning.r-universe.dev', 'https://cloud.r-project.org'))
+install.packages(
+  "validatetools",
+  repos = c("https://data-cleaning.r-universe.dev", "https://cloud.r-project.org")
+)
 ```
 
 ## Example
 
-### Check for feasibility
+These rules look fine at first sight:
 
 ``` r
-rules <- validator( x > 0)
-is_infeasible(rules)
-#> [1] FALSE
+library(validatetools)
+#> Loading required package: validate
 
 rules <- validator(
-  rule1 = x > 0,
-  rule2 = x < 0
+  job_values = job %in% c("employed", "self-employed", "none"),
+  work_age   = if (job == "employed") age >= 16,
+  no_job     = if (job == "none") hours == 0,
+  no_job2    = if (hours != 0) job != "none",
+  hours_min  = hours >= 0,
+  hours_max  = hours <= 80,
+  self_a     = if (job == "self-employed") hours >= 10,
+  self_b     = if (job == "self-employed") hours < 5
 )
+```
+
+### Find problems
+
+The rules do not contradict each other, so there is data that satisfies
+all rules:
+
+``` r
 is_infeasible(rules)
-#> [1] TRUE
+#> [1] FALSE
+```
 
-detect_infeasible_rules(rules, verbose=TRUE)
-#> Found: 
-#>   rule1: x > 0
-#> [1] "rule1"
-# find out the conflict with this rule
-is_contradicted_by(rules, "rule1", verbose=TRUE)
-#> Rule(s): 
-#>  rule1: x > 0
-#> contradicted by:
-#>  rule2: x < 0
-#> [1] "rule2"
+But the if-rules do not allow anybody to be self-employed:
 
-# we prefer to keep rule1, so we can give rule1 Inf weight
-detect_infeasible_rules(
-  rules, 
-  weight=c(rule1 = Inf), 
-  verbose=TRUE
-)
-#> Found: 
-#>   rule2: x < 0
-#> [1] "rule2"
+``` r
+conflicts <- detect_contradicting_if_rules(rules, verbose = TRUE)
+#> 1 contradiction(s) with if clauses found:
+#> When job == "self-employed":
+#>   self_a: if (job == "self-employed") hours >= 10
+#>   self_b: if (job == "self-employed") hours < 5
+detect_boundary_cat(rules)
+#> $job
+#> [1] "employed" "none"
+```
 
-make_feasible(rules, weight=c(rule1=Inf), verbose=TRUE)
-#> Found: 
-#>   rule2: x < 0
-#> Dropping rule(s): "rule2"
-#> Object of class 'validator' with 1 elements:
-#>  rule1: x > 0
+Rule `self_b` is a mistake, so we remove it. Now all jobs are possible:
+
+``` r
+rules <- rules[names(rules) != "self_b"]
+detect_boundary_cat(rules)
+#> $job
+#> [1] "employed"      "self-employed" "none"
+```
+
+### Simplify
+
+Two rules say the same thing. One of them can be removed:
+
+``` r
+smaller <- remove_redundancy(rules, verbose = TRUE)
+#> Removed redundant rule(s):
+#>   no_job2: if (hours != 0) job != "none"
+```
+
+Which rules are left for an employee?
+
+``` r
+simplify_rules(rules, job = "employed")
+#> Object of class 'validator' with 4 elements:
+#>  work_age  : age >= 16
+#>  hours_min : hours >= 0
+#>  hours_max : hours <= 80
+#>  .const_job: job == "employed"
 #> Rules are evaluated using locally defined options
 ```
 
-### Finding contradicting if rules
+## Overview
 
-``` r
-rules <- validator(
-  rule1 = if (income > 0) job == "yes",
-  rule2 = if (job == "yes") income == 0
-)
-    
-is_infeasible(rules, verbose=TRUE)
-#> The rule set is feasible,
-#>   but may contain contradictions in conditional if-rules.
-#>   use `detect_contradicting_if_rules()` to find out whether there are 
-#>   contradictions in the if-clauses.
-#> [1] FALSE
-conflicts <- detect_contradicting_if_rules(rules, verbose=TRUE)
-#> 1 contradiction(s) with if clauses found:
-#> When income > 0:
-#>   rule2: if (job == "yes") income == 0
-#>   rule1: if (income > 0) job == "yes"
-```
+| Question | Function |
+|----|----|
+| Do the rules contradict each other? | `is_infeasible()` |
+| Which rules cause this? | `detect_infeasible_rules()`, `is_contradicted_by()` |
+| Do if-rules make something impossible? | `detect_contradicting_if_rules()` |
+| Which values are allowed? | `detect_boundary_num()`, `detect_boundary_cat()`, `detect_fixed_variables()` |
+| Which rules are not needed, and why? | `detect_redundancy()`, `is_implied_by()` |
+| Can the rules be simpler? | `simplify_rules()`, `simplify_conditional()`, `remove_redundancy()` |
+| Which rules are left for a certain group? | `substitute_values()`, `simplify_rules()` |
 
-``` r
-print(conflicts)
-#> $`income > 0`
-#> [1] "rule2" "rule1"
-```
+## Read more
 
-## Simplifying
-
-The function `simplify_rules` combines most simplification methods of
-`validatetools` to simplify a rule set. For example, it reduces the
-following rule set to a simpler form:
-
-``` r
-rules <- validator(
-  rule1 = if (age < 16) income == 0,
-  rule2 = job %in% c("yes", "no"),
-  rule3 = if (job == "yes") income > 0
-)
-
-simplify_rules(rules, age = 13)
-#> Object of class 'validator' with 3 elements:
-#>  .const_income: income == 0
-#>  .const_age   : age == 13
-#>  .const_job   : job == "no"
-#or 
-simplify_rules(rules, job = "yes")
-#> Object of class 'validator' with 3 elements:
-#>  rule1     : age >= 16
-#>  rule3     : income > 0
-#>  .const_job: job == "yes"
-```
-
-`simplify_rules` combines the following simplification and substitution
-methods:
-
-### Value substitution
-
-``` r
-rules <- validator( 
-  rule1 = height > 4,
-  rule2 = height <= max_height,
-  rule3 = if (gender == "male") weight > 100,
-  rule4 = gender %in% c("male", "female")
-)
-substitute_values(rules, max_height = 6, gender = "male")
-#> Object of class 'validator' with 5 elements:
-#>  rule1            : height > 4
-#>  rule2            : height <= 6
-#>  rule3            : weight > 100
-#>  .const_max_height: max_height == 6
-#>  .const_gender    : gender == "male"
-```
-
-### Finding fixed values
-
-``` r
-rules <- validator( 
-  rule1 = x >= 0, 
-  rule2 = x <=0
-)
-detect_fixed_variables(rules)
-#> $x
-#> [1] 0
-simplify_fixed_variables(rules)
-#> Object of class 'validator' with 1 elements:
-#>  .const_x: x == 0
-
-rules <- validator(
-  rule1 = x1 + x2 + x3 == 0,
-  rule2 = x1 + x2 >= 0,
-  rule3 = x3 >=0
-)
-simplify_fixed_variables(rules)
-#> Object of class 'validator' with 3 elements:
-#>  rule1    : x1 + x2 + 0 == 0
-#>  rule2    : x1 + x2 >= 0
-#>  .const_x3: x3 == 0
-```
-
-### Simplifying conditional statements
-
-``` r
-# superfluous conditions
-rules <- validator(
-  r1 = if (age > 18) age <= 67,
-  r2 = if (income > 0 && income > 1000) job == TRUE 
-)
-# implies that age always is <= 67
-simplify_conditional(rules)
-#> Object of class 'validator' with 2 elements:
-#>  r1: age <= 67
-#>  r2: income <= 1000 | (job == TRUE)
-
-
-
-# non-relaxing clause
-rules <- validator( 
-  r1 = if (income > 0) age >= 16,
-  r2 = age < 12
-)
-# age > 16 is always FALSE so r1 can be simplified
-simplify_conditional(rules)
-#> Object of class 'validator' with 2 elements:
-#>  r1: income <= 0
-#>  r2: age < 12
-
-
-# non-constraining clause
-rules <- validator( 
-  rule1 = if (age  < 16) income == 0,
-  rule2 = if (age >=16) income >= 0
-)
-simplify_conditional(rules)
-#> Object of class 'validator' with 2 elements:
-#>  rule1: age >= 16 | (income == 0)
-#>  rule2: income >= 0
-```
-
-### Removing redundant rules
-
-``` r
-rules <- validator(
-  rule1 = age > 12,
-  rule2 = age > 18
-)
-
-# rule1 is superfluous
-remove_redundancy(rules, verbose=TRUE)
-#> Removed redundant rule(s):
-#>   rule1: age > 12
-#> Object of class 'validator' with 1 elements:
-#>  rule2: age > 18
-
-rules <- validator(
-  rule1 = age > 12,
-  rule2 = age > 12
-)
-
-# standout: rule1 and rule2, first rule wins
-remove_redundancy(rules, verbose=TRUE)
-#> Removed redundant rule(s):
-#>   rule2: age > 12
-#> Object of class 'validator' with 1 elements:
-#>  rule1: age > 12
-
-# Note that detection signifies both rules!
-detect_redundancy(rules, verbose=TRUE)
-#> Redundant rule(s):
-#>   rule1: age > 12
-#>   rule2: age > 12
-#> rule1 rule2 
-#>  TRUE  TRUE
-```
+- [Clean up a rule
+  set](https://data-cleaning.github.io/validatetools/articles/clean_up_rules.html):
+  all steps, with advice about what to do with the results.
+- [How does it
+  work?](https://data-cleaning.github.io/validatetools/articles/how_it_works.html):
+  the method, its accuracy, and the meaning of warnings and errors.
+- *Statistical Data Cleaning with Applications in R* (2018), M. van der
+  Loo and E. de Jonge, chapter 8.

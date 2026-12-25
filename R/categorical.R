@@ -93,13 +93,16 @@ Only use character or logical values in %in% rules to prevent this warning.",
   }
 }
 
-#' Check whether rules are categorical
+#' Which rules are categorical?
 #'
-#' Check whether rules are categorical
+#' A categorical rule only has categorical or logical variables, e.g.
+#' `job %in% c("employed", "none")` or `if (job == "none") has_wage == FALSE`.
+#'
 #' @export
-#' @param x validator object
+#' @param x [validate::validator()] object with the rules.
 #' @param ... not used
-#' @return logical indicating which rules are purely categorical/logical
+#' @family rule types
+#' @return `logical` with for each rule whether it only has categorical and logical variables.
 #' @example examples/categorical.R
 is_categorical <- function(x, ...){
 

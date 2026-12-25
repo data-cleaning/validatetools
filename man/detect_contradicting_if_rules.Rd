@@ -2,56 +2,88 @@
 % Please edit documentation in R/detect_contradicting_if_rules.R
 \name{detect_contradicting_if_rules}
 \alias{detect_contradicting_if_rules}
-\title{Detect contradictory if-rules}
+\title{Which if-rules have a condition that can never be true?}
 \usage{
 detect_contradicting_if_rules(x, ..., verbose = interactive())
 }
 \arguments{
-\item{x}{A validator object.}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules. The rules should not contradict each
+other, see \code{\link[=is_infeasible]{is_infeasible()}}.}
 
 \item{...}{not used.}
 
-\item{verbose}{Logical. If \code{TRUE}, print the results.}
+\item{verbose}{if \code{TRUE}, print the result with the text of the rules. The default is \code{TRUE} in
+an interactive session.}
 }
 \value{
-A list of contradictions found in the if clauses, or \code{NULL} if none are found.
+named \code{list} with an element for each condition that is not possible. The name is the
+condition, the value has the names of the rules that contradict each other. \code{NULL} if there
+are none.
 }
 \description{
-Detect whether conditions in conditional if-rules may generate contradictions. Strictly
-speaking these rules do not make the rule set infeasible but rather make
-the if-condition unsatisfiable.
-Semantically speaking these rules are
-contradicting, because the writer of the rule set did not have the intention
-to make the condition forbidden.
+If-rules can contradict each other without making the rule set infeasible. For example:
 }
 \details{
-In general it detects (variations on) cases where:
+\if{html}{\out{<div class="sourceCode">}}\preformatted{if (job == "none") income == 0
+if (job == "none") income > 0
+}\if{html}{\out{</div>}}
+
+Both rules are satisfied by everybody who has a job, so \code{\link[=is_infeasible]{is_infeasible()}} returns \code{FALSE}. But
+together they say that nobody can have \code{job == "none"}. That is probably not what was intended.
+
+The function checks for each if-rule whether its condition is possible, given all rules. It
+finds:
 \itemize{
-\item \code{if (A) B} and \code{if (A) !B}, which probably is not intended, but logically equals \code{!A}.
-\item \code{if (A) B} and \code{if (B) !A}, which probably is not intended but logically equals \code{!A}.
+\item \code{if (A) B} and \code{if (A) !B}: the rules have the same condition and opposite results;
+\item \code{if (A) B} and \code{if (B) !A}: the rules contradict each other in a chain;
+\item a condition that is not allowed by other rules, e.g. \code{if (age < 0) ...} and \code{age >= 0}.
 }
 
-See examples for more details.
+If a condition is reported, one of the rules is wrong, or the rule set says in a complicated way
+that the condition is not allowed. In the last case, replace the rules with that statement, e.g.
+\code{job != "none"}.
 }
+\section{Supported rules}{
+
+
+The functions use rules about one record with:
+\itemize{
+\item linear equations and inequalities: \code{profit == turnover - cost}, \code{x + 2 * y <= 10}, \code{x != 1};
+\item a ratio with a constant: \code{cost / turnover >= 0.6}, and \code{in_range(age, 0, 120)};
+\item categories: \code{job \%in\% c("employed", "none")}, \code{job != "none"};
+\item logical variables: \code{has_job == TRUE};
+\item combinations of these with \code{if}, \code{&}, \code{|} and \code{!}.
+}
+
+Other rules are ignored with a warning, for example rules with \code{mean(x)}, \code{is.na(x)}, \code{x * y},
+\code{log(x)} or regular expressions. So a contradiction with such a rule is not found.
+
+Missing values are not taken into account: a variable is assumed to have a value.
+
+Very small differences are not seen: two numbers should differ at least 0.00001, or 1e-9 times
+the largest number with which the variable is compared.
+}
+
 \examples{
+# These rules can only be satisfied when nobody is self-employed
 rules <- validator(
-  if (nace == "a") export == "y",
-  if (nace == "a")  export == "n"
+  hours_min = if (job == "self-employed") hours >= 10,
+  hours_max = if (job == "self-employed") hours < 5
 )
 
-conflicts <- detect_contradicting_if_rules(rules, verbose=TRUE)
+# there is no contradiction, as long as nobody is self-employed
+is_infeasible(rules, verbose = FALSE)
 
-print(conflicts)
+conflicts <- detect_contradicting_if_rules(rules, verbose = TRUE)
+conflicts
 
-
-# this creates a implicit contradiction when income > 0
+# A chain: if you have an income you have a job, and with a job you have no income
 rules <- validator(
   rule1 = if (income > 0) job == "yes",
   rule2 = if (job == "yes") income == 0
 )
 
-conflicts <- detect_contradicting_if_rules(rules, verbose=TRUE)
-
+detect_contradicting_if_rules(rules, verbose = TRUE)
 }
 \seealso{
 Other feasibility:

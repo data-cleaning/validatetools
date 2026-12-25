@@ -1,16 +1,22 @@
-#' Find which rule(s) imply a rule
-#' 
-#' Find out which rules are causing rule_name(s) to be redundant.
-#' A rule set can contain rules that are implied by the other rules, so it is
-#' superfluous, see examples.
+#' Why is a rule superfluous?
+#'
+#' Finds the rules from which a redundant rule follows. Use it to check the result of
+#' [detect_redundancy()]: is the rule really superfluous, or is one of the other rules wrong?
+#'
+#' The result has all rules that are used in an explanation. If there is more than one explanation,
+#' the rules of these explanations are combined. Only the names in `rule_name` are not used as
+#' explanation, so check rules that say the same one at a time.
+#'
 #' @example ./examples/redundancy.R
 #' @export
-#' @param x [validate::validator()] object with rule
-#' @param rule_name `character` with the names of the rules to be checked
+#' @param x [validate::validator()] object with the rules.
+#' @param rule_name `character` with the names of the rules to be checked.
 #' @param ... not used
-#' @param verbose if `TRUE` print information to the console
+#' @param verbose if `TRUE`, print the result with the text of the rules. The default is `TRUE` in
+#'   an interactive session.
 #' @family redundancy
-#' @return `character` with the names of the rule that cause the implication.
+#' @return `character` with the names of the rules that imply `rule_name`. It is empty if the rule
+#'   is not redundant.
 is_implied_by <- function(x, rule_name, ..., verbose = interactive()){
   x <- check_validator(x)
   is_known <- rule_name %in% names(x)

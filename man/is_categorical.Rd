@@ -2,27 +2,35 @@
 % Please edit documentation in R/categorical.R
 \name{is_categorical}
 \alias{is_categorical}
-\title{Check whether rules are categorical}
+\title{Which rules are categorical?}
 \usage{
 is_categorical(x, ...)
 }
 \arguments{
-\item{x}{validator object}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules.}
 
 \item{...}{not used}
 }
 \value{
-logical indicating which rules are purely categorical/logical
+\code{logical} with for each rule whether it only has categorical and logical variables.
 }
 \description{
-Check whether rules are categorical
+A categorical rule only has categorical or logical variables, e.g.
+\code{job \%in\% c("employed", "none")} or \code{if (job == "none") has_wage == FALSE}.
 }
 \examples{
-v <- validator( A \%in\% c("a1", "a2")
-              , B \%in\% c("b1", "b2")
-              , if (A == "a1") B == "b1"
-              , y > x
-              )
+rules <- validator(
+  job    \%in\% c("employed", "none"),
+  profit == turnover - cost,
+  if (job == "none") income == 0,
+  if (job == "none") has_wage == FALSE
+)
 
-is_categorical(v)
+is_categorical(rules)
 }
+\seealso{
+Other rule types:
+\code{\link[=is_conditional]{is_conditional()}},
+\code{\link[=is_linear]{is_linear()}}
+}
+\concept{rule types}

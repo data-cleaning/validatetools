@@ -14,3 +14,4 @@
 ^\.github$
 ^plan\.md$
 ^\.claude$
+^_pkgdown\.yml$

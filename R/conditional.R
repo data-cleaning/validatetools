@@ -26,13 +26,17 @@ is_condition_ <- function(expr, or=TRUE, top=TRUE, ...){
   )
 }
 
-#' Check whether rules are conditional rules
+#' Which rules are conditional?
 #'
-#' Check whether rules are conditional rules
+#' A conditional rule is an if-rule, or a rule with "or", that has at least one numerical part,
+#' e.g. `if (job == "none") income == 0`. An if-rule with only categories is a categorical rule,
+#' see [is_categorical()].
+#'
 #' @export
-#' @param rules validator object containing validation rules
+#' @param rules [validate::validator()] object with the rules.
 #' @param ... not used
-#' @return logical indicating which rules are conditional
+#' @family rule types
+#' @return `logical` with for each rule whether it is conditional.
 #' @example examples/conditional.R
 is_conditional <- function(rules, ...){
   if (is.expression(rules)){

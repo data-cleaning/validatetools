@@ -2,54 +2,87 @@
 % Please edit documentation in R/redundancy.R
 \name{detect_redundancy}
 \alias{detect_redundancy}
-\title{Detect redundant rules}
+\title{Which rules are superfluous?}
 \usage{
 detect_redundancy(x, ..., verbose = interactive())
 }
 \arguments{
-\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the validation rules.}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules. The rules should not contradict each
+other, see \code{\link[=is_infeasible]{is_infeasible()}}.}
 
 \item{...}{not used.}
 
-\item{verbose}{if \code{TRUE} print the redundant rule(s) to the console}
+\item{verbose}{if \code{TRUE}, print the result with the text of the rules. The default is \code{TRUE} in
+an interactive session.}
+}
+\value{
+named \code{logical} with for each rule whether it is redundant.
 }
 \description{
-Detect redundancies in a rule set, but do not remove the rules.
-A rule in a ruleset can be redundant if it is implied by another rule
-or by a combination of rules. See the examples for more information.
+A rule is \emph{redundant} when it is always true if the other rules are satisfied. For example,
+\code{age > 12} is redundant if there is also a rule \code{age > 18}. Without a redundant rule the rule
+set accepts exactly the same data.
 }
-\note{
-For removal of duplicate rules, simplify
+\details{
+Each rule is compared with all other rules. So if two rules say the same, both are reported, but
+only one of them can be removed. Use \code{\link[=remove_redundancy]{remove_redundancy()}} to remove rules, and
+\code{\link[=is_implied_by]{is_implied_by()}} to see why a rule is redundant.
 }
+\section{Supported rules}{
+
+
+The functions use rules about one record with:
+\itemize{
+\item linear equations and inequalities: \code{profit == turnover - cost}, \code{x + 2 * y <= 10}, \code{x != 1};
+\item a ratio with a constant: \code{cost / turnover >= 0.6}, and \code{in_range(age, 0, 120)};
+\item categories: \code{job \%in\% c("employed", "none")}, \code{job != "none"};
+\item logical variables: \code{has_job == TRUE};
+\item combinations of these with \code{if}, \code{&}, \code{|} and \code{!}.
+}
+
+Other rules are ignored with a warning, for example rules with \code{mean(x)}, \code{is.na(x)}, \code{x * y},
+\code{log(x)} or regular expressions. So a contradiction with such a rule is not found.
+
+Missing values are not taken into account: a variable is assumed to have a value.
+
+Very small differences are not seen: two numbers should differ at least 0.00001, or 1e-9 times
+the largest number with which the variable is compared.
+}
+
 \examples{
-rules <- validator( rule1 = x > 1
-                  , rule2 = x > 2
-                  )
-
-# rule1 is superfluous
-remove_redundancy(rules, verbose=TRUE)
-
-# rule 1 is implied by rule 2
-is_implied_by(rules, "rule1", verbose=TRUE)
-
-rules <- validator( rule1 = x > 2
-                  , rule2 = x > 2
+rules <- validator(
+  rule1 = age > 12,
+  rule2 = age > 18
 )
 
-# standout: rule1 and rule2, oldest rules wins
-remove_redundancy(rules, verbose=TRUE)
-
-# Note that detection signifies both rules!
+# rule1 is not needed
 detect_redundancy(rules)
 
+# because it follows from rule2
+is_implied_by(rules, "rule1", verbose = TRUE)
 
+remove_redundancy(rules, verbose = TRUE)
+
+# Two rules that say the same
+rules <- validator(
+  rule1 = if (job == "none") income == 0,
+  rule2 = if (income != 0) job != "none"
+)
+
+# both are redundant, because of the other one
+detect_redundancy(rules)
+
+# but only the last one is removed
+remove_redundancy(rules, verbose = TRUE)
 }
 \seealso{
 Other redundancy:
 \code{\link[=detect_fixed_variables]{detect_fixed_variables()}},
 \code{\link[=is_implied_by]{is_implied_by()}},
 \code{\link[=remove_redundancy]{remove_redundancy()}},
+\code{\link[=simplify_conditional]{simplify_conditional()}},
 \code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}},
-\code{\link[=simplify_rules]{simplify_rules()}}
+\code{\link[=simplify_rules]{simplify_rules()}},
+\code{\link[=substitute_values]{substitute_values()}}
 }
 \concept{redundancy}

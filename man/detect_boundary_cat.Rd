@@ -2,43 +2,73 @@
 % Please edit documentation in R/detect_boundary.R
 \name{detect_boundary_cat}
 \alias{detect_boundary_cat}
-\title{Detect domains for categorical variables}
+\title{Which values are allowed for categorical variables?}
 \usage{
 detect_boundary_cat(x, ..., as_df = FALSE)
 }
 \arguments{
-\item{x}{\code{\link[validate:validator]{validate::validator()}} object with rules}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules. The rules should not contradict each
+other, see \code{\link[=is_infeasible]{is_infeasible()}}.}
 
 \item{...}{not used}
 
-\item{as_df}{return result as data.frame (before 0.4.5)}
+\item{as_df}{if \code{TRUE}, return a \code{data.frame} that also has the categories that are not allowed.}
 }
 \value{
-named \code{list} with the allowed values of each variable. If \code{as_df = TRUE} a \code{data.frame}
-with columns \verb{$variable}, \verb{$value}, \verb{$min}, \verb{$max}. Each row is a category/value of a variable:
-with \code{max = 0} it is not allowed, with \code{min = 1} it is the only allowed value.
+named \code{list} with the allowed values of each variable, or \code{NULL} if there are no
+categorical variables. If \code{as_df = TRUE}: a \code{data.frame} with a row for each category and
+columns \code{variable}, \code{value}, \code{min} and \code{max}. With \code{max = 0} the category is not allowed, with
+\code{min = 1} it is the only category that is allowed.
 }
 \description{
-Detect the allowed values for categorical and logical variables: the rule set may constrain
-the categorical variables to a subset of their values.
-\code{detect_boundary_cat()} finds the categories that are allowed by the rule set.
+Finds the categories of each categorical variable, and the values of each logical variable, that
+are allowed by the combination of all rules. If a category is missing in the result, the rules
+make it impossible. Check if that is intended: \code{\link[=detect_contradicting_if_rules]{detect_contradicting_if_rules()}} can show the
+cause.
 }
+\details{
+Only categories that are used in the rules are known. A rule with all categories, e.g.
+\code{job \%in\% c("employed", "none")}, makes the result complete.
+}
+\section{Supported rules}{
+
+
+The functions use rules about one record with:
+\itemize{
+\item linear equations and inequalities: \code{profit == turnover - cost}, \code{x + 2 * y <= 10}, \code{x != 1};
+\item a ratio with a constant: \code{cost / turnover >= 0.6}, and \code{in_range(age, 0, 120)};
+\item categories: \code{job \%in\% c("employed", "none")}, \code{job != "none"};
+\item logical variables: \code{has_job == TRUE};
+\item combinations of these with \code{if}, \code{&}, \code{|} and \code{!}.
+}
+
+Other rules are ignored with a warning, for example rules with \code{mean(x)}, \code{is.na(x)}, \code{x * y},
+\code{log(x)} or regular expressions. So a contradiction with such a rule is not found.
+
+Missing values are not taken into account: a variable is assumed to have a value.
+
+Very small differences are not seen: two numbers should differ at least 0.00001, or 1e-9 times
+the largest number with which the variable is compared.
+}
+
 \examples{
 rules <- validator(
-  x >= 1,
-  x + y <= 10,
-  y >= 6
+  job   \%in\% c("employed", "none"),
+  hours >= 0,
+  hours + travel_time <= 60,
+  travel_time >= 5,
+  if (job == "none") hours == 0,
+  hours > 10
 )
 
+# `hours` can not be more than 55, because of the travel time
 detect_boundary_num(rules)
 
-rules <- validator(
-  job \%in\% c("yes", "no"),
-  if (job == "no") income == 0,
-  income > 0
-)
-
+# "none" is not possible, because `hours` is always more than 10
 detect_boundary_cat(rules)
+
+# also show the categories that are not allowed
+detect_boundary_cat(rules, as_df = TRUE)
 }
 \seealso{
 Other feasibility:

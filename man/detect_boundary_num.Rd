@@ -2,55 +2,84 @@
 % Please edit documentation in R/detect_boundary.R
 \name{detect_boundary_num}
 \alias{detect_boundary_num}
-\title{Detect the allowed range for numerical variables}
+\title{Which range of values is allowed for numerical variables?}
 \usage{
 detect_boundary_num(x, eps = 1e-08, ...)
 }
 \arguments{
-\item{x}{\code{\link[validate:validator]{validate::validator()}} object, rule set to be checked}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules. The rules should not contradict each
+other, see \code{\link[=is_infeasible]{is_infeasible()}}.}
 
-\item{eps}{detected fixed values will have this precision.}
+\item{eps}{precision of the bounds: they are rounded to this value.}
 
-\item{...}{currently not used}
+\item{...}{not used}
 }
 \value{
-\code{\link[=data.frame]{data.frame()}} with columns "variable", "lowerbound", "upperbound".
+\code{\link[=data.frame]{data.frame()}} with a row for each numerical variable and columns "variable",
+"lowerbound" and "upperbound".
 }
 \description{
-Detect for each numerical variable in a validation rule set, what its maximum and minimum
-allowed values are. The rule set may constrain numerical variables to a subset of their values.
-This allows for manual rule set checking: does rule set \code{x} overly constrain numerical values?
+Finds the lowest and highest value of each numerical variable that is allowed by the combination
+of all rules. This is an easy check with common sense: is it right that \code{income} can not be
+larger than 5000? If not, one of the rules is too strict.
 }
 \details{
-This procedure only finds minimum and maximum values, but misses gaps. A bound can be a value
-that is not allowed itself: the lower bound of \code{x > 1} is 1. Variables without a bound have
-\code{-Inf} or \code{Inf}.
+\itemize{
+\item \code{-Inf} and \code{Inf} mean that the rules have no lower or upper bound.
+\item A bound can be a value that is not allowed itself: the lower bound of \code{x > 1} is 1.
+\item Values within the range are not always allowed: the rule \code{x < 1 | x > 5} leaves a gap that is
+not shown.
 }
+}
+\section{Supported rules}{
+
+
+The functions use rules about one record with:
+\itemize{
+\item linear equations and inequalities: \code{profit == turnover - cost}, \code{x + 2 * y <= 10}, \code{x != 1};
+\item a ratio with a constant: \code{cost / turnover >= 0.6}, and \code{in_range(age, 0, 120)};
+\item categories: \code{job \%in\% c("employed", "none")}, \code{job != "none"};
+\item logical variables: \code{has_job == TRUE};
+\item combinations of these with \code{if}, \code{&}, \code{|} and \code{!}.
+}
+
+Other rules are ignored with a warning, for example rules with \code{mean(x)}, \code{is.na(x)}, \code{x * y},
+\code{log(x)} or regular expressions. So a contradiction with such a rule is not found.
+
+Missing values are not taken into account: a variable is assumed to have a value.
+
+Very small differences are not seen: two numbers should differ at least 0.00001, or 1e-9 times
+the largest number with which the variable is compared.
+}
+
 \examples{
 rules <- validator(
-  x >= 1,
-  x + y <= 10,
-  y >= 6
+  job   \%in\% c("employed", "none"),
+  hours >= 0,
+  hours + travel_time <= 60,
+  travel_time >= 5,
+  if (job == "none") hours == 0,
+  hours > 10
 )
 
+# `hours` can not be more than 55, because of the travel time
 detect_boundary_num(rules)
 
-rules <- validator(
-  job \%in\% c("yes", "no"),
-  if (job == "no") income == 0,
-  income > 0
-)
-
+# "none" is not possible, because `hours` is always more than 10
 detect_boundary_cat(rules)
+
+# also show the categories that are not allowed
+detect_boundary_cat(rules, as_df = TRUE)
 }
 \references{
-Statistical Data Cleaning with R (2017), Chapter 8, M. van der Loo, E. de Jonge
+Statistical Data Cleaning with Applications in R (2018), Chapter 8, M. van der Loo
+and E. de Jonge
 
 Simplifying constraints in data editing (2015). Technical Report 2015|18, Statistics
 Netherlands, J. Daalmans
 }
 \seealso{
-\code{\link[=detect_fixed_variables]{detect_fixed_variables()}}
+\code{\link[=detect_fixed_variables]{detect_fixed_variables()}} for variables with only one possible value.
 
 Other feasibility:
 \code{\link[=detect_boundary_cat]{detect_boundary_cat()}},

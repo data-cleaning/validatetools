@@ -2,18 +2,35 @@
 % Please edit documentation in R/linear.R
 \name{is_linear}
 \alias{is_linear}
-\title{Check which rules are linear rules.}
+\title{Which rules are linear?}
 \usage{
 is_linear(x, ...)
 }
 \arguments{
-\item{x}{\code{\link[validate:validator]{validate::validator()}} object containing data validation rules}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules.}
 
 \item{...}{not used}
 }
 \value{
-\code{logical} indicating which rules are (purely) linear.
+\code{logical} with for each rule whether it is linear.
 }
 \description{
-Check which rules are linear rules.
+A linear rule compares sums of numerical variables, e.g. \code{profit == turnover - cost} or
+\code{2 * x + y <= 10}.
 }
+\examples{
+rules <- validator(
+  job    \%in\% c("employed", "none"),
+  profit == turnover - cost,
+  if (job == "none") income == 0,
+  if (job == "none") has_wage == FALSE
+)
+
+is_linear(rules)
+}
+\seealso{
+Other rule types:
+\code{\link[=is_categorical]{is_categorical()}},
+\code{\link[=is_conditional]{is_conditional()}}
+}
+\concept{rule types}

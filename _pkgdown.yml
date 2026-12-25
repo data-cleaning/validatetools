@@ -1,0 +1,43 @@
+url: https://data-cleaning.github.io/validatetools/
+
+template:
+  bootstrap: 5
+
+articles:
+- title: Articles
+  navbar: ~
+  contents:
+  - clean_up_rules
+  - how_it_works
+
+reference:
+- title: Find problems
+  desc: Do rules contradict each other?
+  contents:
+  - validatetools
+  - is_infeasible
+  - detect_infeasible_rules
+  - is_contradicted_by
+  - make_feasible
+  - detect_contradicting_if_rules
+- title: Inspect
+  desc: Which values are allowed by the rules?
+  contents:
+  - detect_boundary_num
+  - detect_boundary_cat
+  - detect_fixed_variables
+- title: Simplify
+  desc: Remove (parts of) rules that are not needed
+  contents:
+  - simplify_rules
+  - substitute_values
+  - simplify_fixed_variables
+  - simplify_conditional
+  - remove_redundancy
+  - detect_redundancy
+  - is_implied_by
+- title: Rule types
+  contents:
+  - is_linear
+  - is_categorical
+  - is_conditional

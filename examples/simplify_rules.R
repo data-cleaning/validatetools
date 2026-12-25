@@ -1,8 +1,11 @@
-rules <- validator( x > 0
-                  , if (x > 0) y == 1
-                  , A %in% c("a1", "a2")
-                  , if (A == "a1") y > 1
-                  )
+rules <- validator(
+  rule1 = if (age < 16) income == 0,
+  rule2 = job %in% c("yes", "no"),
+  rule3 = if (job == "yes") income > 0
+)
 
-simplify_rules(rules)
+# which rules are left for somebody with a job?
+simplify_rules(rules, job = "yes")
 
+# and for a child?
+simplify_rules(rules, age = 13)

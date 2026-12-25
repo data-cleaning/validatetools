@@ -1,16 +1,22 @@
-#' Detect redundant rules
-#' 
-#' Detect redundancies in a rule set, but do not remove the rules.
-#' A rule in a ruleset can be redundant if it is implied by another rule
-#' or by a combination of rules. See the examples for more information.
-#' @note For removal of duplicate rules, simplify
+#' Which rules are superfluous?
+#'
+#' A rule is *redundant* when it is always true if the other rules are satisfied. For example,
+#' `age > 12` is redundant if there is also a rule `age > 18`. Without a redundant rule the rule
+#' set accepts exactly the same data.
+#'
+#' Each rule is compared with all other rules. So if two rules say the same, both are reported, but
+#' only one of them can be removed. Use [remove_redundancy()] to remove rules, and
+#' [is_implied_by()] to see why a rule is redundant.
+#'
+#' @inheritSection validatetools Supported rules
 #' @example ./examples/redundancy.R
-#' @param x [validate::validator()] object with the validation rules.
+#' @param x [validate::validator()] object with the rules. The rules should not contradict each
+#'   other, see [is_infeasible()].
 #' @param ... not used.
-#' @param verbose if `TRUE` print the redundant rule(s) to the console
-#' 
+#' @param verbose if `TRUE`, print the result with the text of the rules. The default is `TRUE` in
+#'   an interactive session.
 #' @family redundancy
-#' 
+#' @return named `logical` with for each rule whether it is redundant.
 #' @export
 detect_redundancy <- function(x, ..., verbose=interactive()){
   x <- check_validator(x)
@@ -25,18 +31,28 @@ detect_redundancy <- function(x, ..., verbose=interactive()){
   ret
 }
 
-#' Remove redundant rules
-#' 
-#' Simplify a rule set by removing redundant rules, i.e. rules that are implied by other rules.
+#' Remove superfluous rules
+#'
+#' Removes the rules that follow from the other rules, see [detect_redundancy()]. The result
+#' accepts exactly the same data as the original rule set.
+#'
+#' The rules are checked one by one, starting with the last rule. So if two rules say the same, the
+#' first one is kept.
+#'
+#' A redundant rule can still be useful: `age > 12` may give a clearer message to users of the data
+#' than the more complicated rules from which it follows. Look at the rules that are removed before
+#' you replace the original rule set.
+#'
+#' @inheritSection substitute_values Metadata
 #' @export
 #' @example ./examples/redundancy.R
-#' @param x [validate::validator()] object with validation rules.
+#' @param x [validate::validator()] object with the rules. The rules should not contradict each
+#'   other, see [is_infeasible()].
 #' @param ... not used
-#' @param verbose if `TRUE` print the remove rules to the console.
-#' 
+#' @param verbose if `TRUE`, print the rules that are removed. The default is `TRUE` in an
+#'   interactive session.
 #' @family redundancy
-#' 
-#' @return simplified [validate::validator()] object, in which redundant rules are removed.
+#' @return [validate::validator()] object without the redundant rules.
 remove_redundancy <- function(x, ..., verbose = interactive()){
   x <- check_validator(x)
   clauses <- to_feasible_clauses(x)

@@ -2,25 +2,31 @@
 % Please edit documentation in R/substitute_values.R
 \name{substitute_values}
 \alias{substitute_values}
-\title{substitute a value in a rule set}
+\title{Fill in the value of a variable}
 \usage{
 substitute_values(.x, .values = list(), ..., .add_constraints = TRUE)
 }
 \arguments{
-\item{.x}{\code{validator} object with rules}
+\item{.x}{\code{\link[validate:validator]{validate::validator()}} object with the rules. The rules should not contradict each
+other, see \code{\link[=is_infeasible]{is_infeasible()}}.}
 
-\item{.values}{(optional) named list with values for variables to substitute}
+\item{.values}{named \code{list} with one value for each variable.}
 
-\item{...}{alternative way of supplying values for variables (see examples),
-can be combined with \code{.values}.}
+\item{...}{values of variables, e.g. \code{job = "none"}. Can be combined with \code{.values}.}
 
-\item{.add_constraints}{\code{logical}, should values be added as constraints to the resulting
-validator object?}
+\item{.add_constraints}{if \code{TRUE}, add a rule such as \code{job == "none"} for each value.}
+}
+\value{
+\code{\link[validate:validator]{validate::validator()}} object in which the variables are replaced with their value.
 }
 \description{
-Substitute values / fill in a value for one ore more variables, thereby
-simplifying the rule set.
-Rules that evaluate to TRUE because of the substitution are removed.
+Replaces variables with a value, and simplifies the rules that use them. This is useful to see
+which rules are left for a certain group, e.g. everybody with \code{job = "none"}, or to fill in a
+parameter, e.g. \code{max_height = 250}.
+}
+\details{
+Rules that are always true for these values are removed. Rules that are never true are also
+removed, with a warning: the values are not allowed by the rules.
 }
 \section{Metadata}{
 
@@ -29,20 +35,34 @@ Rules keep their name, label and other metadata. A rule that is changed has orig
 }
 
 \examples{
-library(validate)
-rules <- validator( rule1 = z > 1
-                  , rule2 = y > z
-                  )
-# rule1 is dropped, since it always is true
-substitute_values(rules, list(z=2))
+rules <- validator(
+  rule1 = height <= max_height,
+  rule2 = if (job == "employed") age >= 16
+)
 
-# you can also supply the values as separate parameters
-substitute_values(rules, z = 2)
+# fill in a parameter
+substitute_values(rules, max_height = 250)
 
-# you can choose to not add substituted values as a constraint
-substitute_values(rules, z = 2, .add_constraints = FALSE)
+# the same, with a list
+substitute_values(rules, list(max_height = 250))
 
-rules <- validator( rule1 = if (gender == "male") age >= 18 )
-substitute_values(rules, gender="male")
-substitute_values(rules, gender="female")
+# without a rule for the value
+substitute_values(rules, max_height = 250, .add_constraints = FALSE)
+
+# the condition of rule2 is true
+substitute_values(rules, job = "employed")
+
+# rule2 is always true for other jobs, so it is removed
+substitute_values(rules, job = "none")
 }
+\seealso{
+Other redundancy:
+\code{\link[=detect_fixed_variables]{detect_fixed_variables()}},
+\code{\link[=detect_redundancy]{detect_redundancy()}},
+\code{\link[=is_implied_by]{is_implied_by()}},
+\code{\link[=remove_redundancy]{remove_redundancy()}},
+\code{\link[=simplify_conditional]{simplify_conditional()}},
+\code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}},
+\code{\link[=simplify_rules]{simplify_rules()}}
+}
+\concept{redundancy}

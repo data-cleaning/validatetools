@@ -1,18 +1,23 @@
-#' substitute a value in a rule set
-#' 
-#' Substitute values / fill in a value for one ore more variables, thereby 
-#' simplifying the rule set.
-#' Rules that evaluate to TRUE because of the substitution are removed.
+#' Fill in the value of a variable
+#'
+#' Replaces variables with a value, and simplifies the rules that use them. This is useful to see
+#' which rules are left for a certain group, e.g. everybody with `job = "none"`, or to fill in a
+#' parameter, e.g. `max_height = 250`.
+#'
+#' Rules that are always true for these values are removed. Rules that are never true are also
+#' removed, with a warning: the values are not allowed by the rules.
+#'
 #' @section Metadata:
 #' Rules keep their name, label and other metadata. A rule that is changed has origin
 #' "validatetools", and the original rule is added to its description.
 #' @example ./examples/substitute_values.R
-#' @param .x `validator` object with rules
-#' @param .values (optional) named list with values for variables to substitute
-#' @param .add_constraints `logical`, should values be added as constraints to the resulting
-#' validator object?
-#' @param ... alternative way of supplying values for variables (see examples),
-#' can be combined with `.values`.
+#' @param .x [validate::validator()] object with the rules. The rules should not contradict each
+#'   other, see [is_infeasible()].
+#' @param .values named `list` with one value for each variable.
+#' @param .add_constraints if `TRUE`, add a rule such as `job == "none"` for each value.
+#' @param ... values of variables, e.g. `job = "none"`. Can be combined with `.values`.
+#' @family redundancy
+#' @return [validate::validator()] object in which the variables are replaced with their value.
 #' @export
 substitute_values <- function (.x, .values = list(), ..., .add_constraints = TRUE){
   .x <- check_validator(.x)

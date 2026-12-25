@@ -2,51 +2,76 @@
 % Please edit documentation in R/feasible.R
 \name{is_infeasible}
 \alias{is_infeasible}
-\title{Check the feasibility of a rule set}
+\title{Do the rules contradict each other?}
 \usage{
 is_infeasible(x, ..., verbose = interactive())
 }
 \arguments{
-\item{x}{\code{validator} object with validation rules.}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules.}
 
 \item{...}{not used}
 
-\item{verbose}{if \code{TRUE} print information to the console}
+\item{verbose}{if \code{TRUE}, print advice on what to do next. The default is \code{TRUE} in an
+interactive session.}
 }
 \value{
-TRUE or FALSE
+\code{TRUE} if the rules contradict each other, otherwise \code{FALSE}.
 }
 \description{
-An infeasible rule set cannot be satisfied by any data because of internal
-contradictions: the combination of the rules make it inconsistent.
-This function checks whether the record-wise linear,
-categorical and conditional rules in a rule set are consistent.
-Note that is it wise to also check \code{detect_contradicting_if_rules()}:
-conditional If-rules
-may not be strictly inconsistent, but can be semantically inconsistent.
+A rule set is \emph{infeasible} when no record can satisfy all its rules, because some of them
+contradict each other. For example \code{age >= 18} and \code{age < 12}. With such a rule set every record
+is wrong, so the contradiction has to be solved first: most other functions of this package stop
+with an error.
 }
+\details{
+If the result is \code{TRUE}, use \code{\link[=detect_infeasible_rules]{detect_infeasible_rules()}} to find a rule that causes the problem
+and \code{\link[=is_contradicted_by]{is_contradicted_by()}} to see with which rules it conflicts.
+
+If the result is \code{FALSE} there is at least one record that satisfies all rules. That does not
+mean that the rules are what you intended: also check \code{\link[=detect_contradicting_if_rules]{detect_contradicting_if_rules()}}.
+}
+\section{Supported rules}{
+
+
+The functions use rules about one record with:
+\itemize{
+\item linear equations and inequalities: \code{profit == turnover - cost}, \code{x + 2 * y <= 10}, \code{x != 1};
+\item a ratio with a constant: \code{cost / turnover >= 0.6}, and \code{in_range(age, 0, 120)};
+\item categories: \code{job \%in\% c("employed", "none")}, \code{job != "none"};
+\item logical variables: \code{has_job == TRUE};
+\item combinations of these with \code{if}, \code{&}, \code{|} and \code{!}.
+}
+
+Other rules are ignored with a warning, for example rules with \code{mean(x)}, \code{is.na(x)}, \code{x * y},
+\code{log(x)} or regular expressions. So a contradiction with such a rule is not found.
+
+Missing values are not taken into account: a variable is assumed to have a value.
+
+Very small differences are not seen: two numbers should differ at least 0.00001, or 1e-9 times
+the largest number with which the variable is compared.
+}
+
 \examples{
-rules <- validator( x > 0)
+rules <- validator(
+  adult = age >= 18,
+  child = age < 12,
+  work  = if (income > 0) age >= 15
+)
 
+# no age can satisfy both `adult` and `child`
 is_infeasible(rules)
 
-# infeasible system!
-rules <- validator( rule1 = x > 0
-                  , rule2 = x < 0
-                  )
+# removing one rule is enough
+detect_infeasible_rules(rules, verbose = TRUE)
 
-is_infeasible(rules)
+# with which rules is it in conflict?
+is_contradicted_by(rules, "adult", verbose = TRUE)
 
-detect_infeasible_rules(rules, verbose=TRUE)
+# `adult` is right, so keep it: `child` is now chosen
+detect_infeasible_rules(rules, weight = c(adult = Inf), verbose = TRUE)
 
-# but we want to keep rule1, so specify that it has an Inf weight
-detect_infeasible_rules(rules, weight=c(rule1=Inf), verbose=TRUE)
-
-# detect and remove
-make_feasible(rules, weight=c(rule1=Inf), verbose = TRUE)
-
-# find out the conflict with rule2
-is_contradicted_by(rules, "rule2", verbose = TRUE)
+# remove the rule
+make_feasible(rules, weight = c(adult = Inf), verbose = TRUE)
 }
 \seealso{
 Other feasibility:

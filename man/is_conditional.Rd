@@ -2,28 +2,36 @@
 % Please edit documentation in R/conditional.R
 \name{is_conditional}
 \alias{is_conditional}
-\title{Check whether rules are conditional rules}
+\title{Which rules are conditional?}
 \usage{
 is_conditional(rules, ...)
 }
 \arguments{
-\item{rules}{validator object containing validation rules}
+\item{rules}{\code{\link[validate:validator]{validate::validator()}} object with the rules.}
 
 \item{...}{not used}
 }
 \value{
-logical indicating which rules are conditional
+\code{logical} with for each rule whether it is conditional.
 }
 \description{
-Check whether rules are conditional rules
+A conditional rule is an if-rule, or a rule with "or", that has at least one numerical part,
+e.g. \code{if (job == "none") income == 0}. An if-rule with only categories is a categorical rule,
+see \code{\link[=is_categorical]{is_categorical()}}.
 }
 \examples{
-v <- validator( A \%in\% c("a1", "a2")
-              , B \%in\% c("b1", "b2")
-              , if (A == "a1")  x > 1 # conditional
-              , if (y > 0) x >= 0 # conditional
-              , if (A == "a1") B == "b1" # categorical
-              )
+rules <- validator(
+  job    \%in\% c("employed", "none"),
+  profit == turnover - cost,
+  if (job == "none") income == 0,
+  if (job == "none") has_wage == FALSE
+)
 
-is_conditional(v)
+is_conditional(rules)
 }
+\seealso{
+Other rule types:
+\code{\link[=is_categorical]{is_categorical()}},
+\code{\link[=is_linear]{is_linear()}}
+}
+\concept{rule types}

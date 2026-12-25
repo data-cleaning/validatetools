@@ -1,5 +1,8 @@
 # validatetools 0.7.0 (in development)
 
+* New documentation: `vignette("clean_up_rules")` shows how to check and simplify a rule set step by step, and
+`vignette("how_it_works")` describes the method and its limits. All help pages are rewritten.
+
 * Many rules that were ignored are now used. **A rule set that was reported as feasible can therefore now be
 infeasible.** The translation of rules is taken from `errorlocate` 1.5.0. New are:
 

@@ -1,19 +1,23 @@
-#' Find out which rules are conflicting 
-#' 
-#' Find out for a contradicting rule which rules are conflicting. This helps in determining and
-#' assessing conflicts in rule sets. Which of the rules should stay and which should go?
+#' Which rules contradict a rule?
+#'
+#' Finds the rules that are in conflict with the rules in `rule_name`. Use it after
+#' [detect_infeasible_rules()], to see all rules of a contradiction and decide which one is wrong.
 #'
 #' The result has the rules that are part of a minimal conflict: a group of rules, including
 #' `rule_name`, that contradict each other, but do not when one of them is left out. Contradictions
-#' between other rules are not reported. For a large rule set with many overlapping contradictions
-#' the result can be incomplete: solve the contradictions that were found and check again.
+#' between other rules are not reported.
+#'
+#' For a large rule set with many overlapping contradictions the result can be incomplete: solve
+#' the contradictions that were found and check again.
 #' @export
 #' @example ./examples/feasible.R
-#' @param x [validate::validator()] object with rules.
-#' @param rule_name `character` with the names of the rules that are causing infeasibility.
-#' @param verbose if `TRUE` prints the conflicting rules.
+#' @param x [validate::validator()] object with the rules.
+#' @param rule_name `character` with the names of one or more rules.
+#' @param verbose if `TRUE`, print the result with the text of the rules. The default is `TRUE` in
+#'   an interactive session.
 #' @family feasibility
-#' @return `character` with the names of the conflicting rules, in the order of the rule set.
+#' @return `character` with the names of the conflicting rules, in the order of the rule set. It is
+#'   empty if there is no conflict.
 is_contradicted_by <- function(x, rule_name, verbose = interactive()){
   x <- check_validator(x)
   is_known <- rule_name %in% names(x)

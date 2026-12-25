@@ -1,14 +1,31 @@
-#' Simplify conditional statements
-#' 
-#' Conditional rules (if-rules) may be constrained by the others rules in a validation rule set.
-#' This procedure tries to simplify conditional statements.
+#' Simplify if-rules
+#'
+#' An if-rule can have parts that are not needed, because of the other rules. This function removes
+#' them. The result accepts exactly the same data as the original rule set.
+#'
+#' An if-rule is the same as an "or": `if (A) B` equals `!A | B`. The function removes a part in
+#' three cases:
+#'
+#' - **a part that can never be true** (*non-relaxing*). With the rule `age < 12`, the rule
+#'   `if (income > 0) age >= 16` becomes `income <= 0`.
+#' - **a part that is always true** (*non-constraining*). Then the other parts are not needed. The
+#'   rules `if (age < 16) income == 0` and `if (age >= 16) income >= 0` together mean that
+#'   `income >= 0` for everybody, so the second rule becomes `income >= 0`.
+#' - **a part that repeats another part**: `if (x > 0 & x > 1) y > 0` becomes `if (x > 1) y > 0`.
+#'
+#' Rules that can not be simplified keep their original form.
+#'
 #' @inheritSection substitute_values Metadata
-#' @references TODO non-constraining, non-relaxing
+#' @inheritSection validatetools Supported rules
+#' @references Statistical Data Cleaning with Applications in R (2018), Chapter 8, M. van der Loo
+#'   and E. de Jonge
 #' @example ./examples/simplify_conditional.R
 #' @export
-#' @param x [validate::validator()] object with the validation rules.
+#' @param x [validate::validator()] object with the rules. The rules should not contradict each
+#'   other, see [is_infeasible()].
 #' @param ... not used.
-#' @return [validate::validator()] simplified rule set.
+#' @family redundancy
+#' @return [validate::validator()] object with the simplified rules.
 simplify_conditional <- function(x, ...){
   x <- check_validator(x)
   clauses <- to_feasible_clauses(x)

@@ -2,53 +2,51 @@
 % Please edit documentation in R/feasible.R
 \name{make_feasible}
 \alias{make_feasible}
-\title{Make an infeasible system feasible.}
+\title{Remove rules that cause a contradiction}
 \usage{
 make_feasible(x, ..., verbose = interactive())
 }
 \arguments{
-\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the validation rules.}
+\item{x}{\code{\link[validate:validator]{validate::validator()}} object with the rules.}
 
-\item{...}{passed to \code{\link[=detect_infeasible_rules]{detect_infeasible_rules()}}}
+\item{...}{passed to \code{\link[=detect_infeasible_rules]{detect_infeasible_rules()}}, e.g. \code{weight}.}
 
-\item{verbose}{if \code{TRUE} print information to the console}
+\item{verbose}{if \code{TRUE}, print the result with the text of the rules. The default is \code{TRUE} in
+an interactive session.}
 }
 \value{
-\code{\link[validate:validator]{validate::validator()}} object with feasible rules.
+\code{\link[validate:validator]{validate::validator()}} object without the rules that cause a contradiction.
 }
 \description{
-Make an infeasible system feasible, by removing the minimum (weighted) number of rules, such
-that the remaining rules are not conflicting. This function uses \code{\link[=detect_infeasible_rules]{detect_infeasible_rules()}} for
-determining the rules to be removed. Note that this may not result in your desired system,
-because some rules may be more important.  This can be mediated by supplying weights for the
-rules. Default weight is 1.
+Removes the rules that are found by \code{\link[=detect_infeasible_rules]{detect_infeasible_rules()}}, so the remaining rules do not
+contradict each other.
 }
 \details{
-Also \code{make_feasible()} does not check for contradictions in \code{if} rules, so it is wise to also
-check \code{detect_contradicting_if_rules()} after making the system feasible.
+This is a quick way to continue with a rule set, but it removes rules that someone has written
+for a reason. It is often better to look at the contradiction with \code{\link[=is_contradicted_by]{is_contradicted_by()}} and to
+correct the rule that is wrong. Use \code{weight} to protect the rules that you trust.
 }
 \examples{
-rules <- validator( x > 0)
+rules <- validator(
+  adult = age >= 18,
+  child = age < 12,
+  work  = if (income > 0) age >= 15
+)
 
+# no age can satisfy both `adult` and `child`
 is_infeasible(rules)
 
-# infeasible system!
-rules <- validator( rule1 = x > 0
-                  , rule2 = x < 0
-                  )
+# removing one rule is enough
+detect_infeasible_rules(rules, verbose = TRUE)
 
-is_infeasible(rules)
+# with which rules is it in conflict?
+is_contradicted_by(rules, "adult", verbose = TRUE)
 
-detect_infeasible_rules(rules, verbose=TRUE)
+# `adult` is right, so keep it: `child` is now chosen
+detect_infeasible_rules(rules, weight = c(adult = Inf), verbose = TRUE)
 
-# but we want to keep rule1, so specify that it has an Inf weight
-detect_infeasible_rules(rules, weight=c(rule1=Inf), verbose=TRUE)
-
-# detect and remove
-make_feasible(rules, weight=c(rule1=Inf), verbose = TRUE)
-
-# find out the conflict with rule2
-is_contradicted_by(rules, "rule2", verbose = TRUE)
+# remove the rule
+make_feasible(rules, weight = c(adult = Inf), verbose = TRUE)
 }
 \seealso{
 Other feasibility:
