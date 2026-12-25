@@ -1,0 +1,41 @@
+# Compares the results with an evaluation of the rules by R, see helper-reference.R
+
+# A small comparison that is always done, also on CRAN
+describe("results are correct for a few rule sets", {
+  it("for numbers", {
+    expect_reference(c("if (x > 0) y > 0", "x > 1", "y > -1"))
+  })
+  it("for categories and logicals", {
+    expect_reference(c("if (A == 'a') L == TRUE", "A %in% c('a', 'b')", "L == FALSE"))
+  })
+  it("for a contradiction", {
+    expect_reference(c("if (A == 'a') x > 0", "x < 0", "A == 'a'"))
+  })
+})
+
+describe("results are correct", {
+  # The complete comparison takes too long for CRAN
+  skip_on_cran()
+
+  it("for repeated and overlapping clauses", {
+    expect_reference("x > 0 | x > 0 | y > 1")
+    expect_reference("x > 0 | x > 1 | y > 1")
+    expect_reference("if (x <= 0) x > 0")
+    expect_reference(c("if (L == FALSE) L == TRUE", "y > 0"))
+    expect_reference(c("x == -1", "if (y == -1 & y < 1) y < -1"))
+  })
+  it("for equalities within an 'or'", {
+    expect_reference(c("if (x > 0) y == 2 | L == TRUE | A == 'a'", "A == 'b'"))
+    expect_reference(c("y == 2 | x == 1 | L == TRUE | A == 'a'", "A == 'b'"))
+  })
+  it("for rules that are always true", {
+    expect_reference("x > 0 | x <= 1")
+    expect_reference(c("x > 0 | x <= 1", "if (y == 0 & y > 1) x >= 1"))
+  })
+  it("for random rule sets", {
+    set.seed(1)
+    for (i in 1:25){
+      expect_reference(replicate(sample(2:3, 1), random_rule()))
+    }
+  })
+})

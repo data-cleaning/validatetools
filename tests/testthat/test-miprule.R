@@ -16,12 +16,15 @@ describe("get_mr_type",{
                       , A %in% 'b'
                       , x + y==3
                       )
-    #mr <- miprules(rules)$mip_rules()
-    #get_mr_expression(mr)
-    #get_mr_weights(mr)
+    mr <- lin_as_mip_rules(rules)
+    expect_equal(get_mr_expression(mr), expression(V1 = -x < -1, V3 = x + y == 3))
+    expect_equal(get_mr_weights(mr), c(V1 = Inf, V3 = Inf))
   })
   it("can be a negative coefficient",{
     rules <- validator(-2*x > 0)
-    lin_as_mip_rules(rules)
+    mr <- lin_as_mip_rules(rules)[[1]]
+    expect_equal(mr$a, c(x = 2))
+    expect_equal(mr$op, "<")
+    expect_equal(mr$b, 0)
   })
 })

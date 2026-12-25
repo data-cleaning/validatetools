@@ -19,6 +19,7 @@ test_that("negative coeficients work",{
                     , rule2 = -1*x < -1
                     )
   rules_s <- remove_redundancy(rules)
+  expect_equal(names(rules_s), "rule1")
 })
 
 test_that("double rule detection works", {

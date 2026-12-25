@@ -32,7 +32,11 @@ describe("categorical", {
                   , adult %in% c(TRUE, FALSE)
                   , if (married==TRUE) adult==TRUE
                   )
-    cat_coefficients(v)
+    coef <- cat_coefficients(v)
+    # married -> adult
+    expect_equal(coef$A["V3", ], c(married = 1, adult = -1))
+    expect_equal(coef$operator[3], "<=")
+    expect_equal(coef$b[3], 0)
   })
 })
 

@@ -49,4 +49,5 @@ test_that("a more complex example", {
                               , x3 >= 0
                               )
   rules_s <- simplify_fixed_variables(rules)
+  expect_equal(to_exprs(rules_s)$.const_x3, quote(x3 == 0))
 })

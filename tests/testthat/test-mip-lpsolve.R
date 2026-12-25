@@ -17,6 +17,10 @@ describe("lp_solve",{
   it("can translate lin rules to lpsolve object", {
     v <- validator(x > 1, y < 3)
     lin_rules <- lin_as_mip_rules(v)
-    translate_mip_lp(lin_rules)
+    lp <- translate_mip_lp(lin_rules)
+    expect_equal(dim(lp), c(2, 2))
+    expect_equal(colnames(lp), c("x", "y"))
+    # strict inequalities: -x <= -1 - eps, y <= 3 - eps
+    expect_equal(lpSolveAPI::get.constr.value(lp), c(-1.001, 2.999))
   })
 })

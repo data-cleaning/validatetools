@@ -12,3 +12,5 @@
 ^appveyor\.yml$
 ^erum2018
 ^\.github$
+^plan\.md$
+^\.claude$
