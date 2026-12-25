@@ -20,6 +20,9 @@ rules in which the variable is used more than once, e.g. `L == TRUE | L == FALSE
 * `detect_contradicting_if_rules()` only checks the condition of an `if`. It also reported other parts of a rule,
 e.g. `y <= 0` for the rules `if (x > 0) y > 0` and `y > 1`.
 
+* A rule such as `A %in% B`, in which `B` is a variable in the data, is ignored with a warning. It stopped all checks
+with the error "object 'B' not found".
+
 * A clear error when none of the rules can be checked.
 
 * More accurate results, solutions are checked without the "big M" of 1e7:

@@ -23,8 +23,8 @@ is_infeasible <- function(x, ..., verbose = interactive()){
     if (infeasible){
       message(
         "The rule set is infeasible:\n",
-        "  use `detect_infeasible_rules()` and `is_contradicted_by` to find out\n",
-        "  which rules are causing infeasibility.",
+        "  use `detect_infeasible_rules()` and `is_contradicted_by()` to find out\n",
+        "  which rules are causing infeasibility,\n",
         "  or `make_feasible()` to make the rule set feasible."
       )
     } else {

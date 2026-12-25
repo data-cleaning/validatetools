@@ -7,7 +7,7 @@ version 1.5.0.9000 (commit `ae8ffec`, 2026-12-25). The differences are marked in
 |---|---|
 | `R/dnf.R` | a faster `op_to_s()`; ratios are also rewritten within an `if`; `!=` for numbers; `as_if` for rules with `==`; `to_miprules()` is in `clauses.R` |
 | `R/expr_manip.R` | ratios with a negative denominator; `in_range(strict = TRUE)`; `is_constant()`; no `vectorize_logic()` |
-| `R/categorical.R` | logicals (`A != FALSE`, both values), repeated categories, `fix_cat_domain()` |
+| `R/categorical.R` | `A %in% B` with a variable `B`, logicals (`A != FALSE`, both values), repeated categories, `fix_cat_domain()` |
 | `R/conditional.R` | documentation only |
 | `R/linear.R` | no logarithms, `is_constant()` |
 | `R/mip_rule.R` | `vapply()` |

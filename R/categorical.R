@@ -20,8 +20,8 @@ is_cat_ <- function(expr, or=TRUE, ...){
   r <- right(expr)
 
   switch (op,
-    "%in%" = TRUE,  # allow all literals (should check for character and logical)
-    "%vin%" = TRUE, # Added to comply with validate >= 0.2.2
+    "%in%"  = has_known_values(r),
+    "%vin%" = has_known_values(r), # Added to comply with validate >= 0.2.2
     "("    = is_cat_(l, or),
     "!"    = is_cat_(l, !or),
     "=="   = is.character(r) || is.logical(r),
@@ -35,11 +35,19 @@ is_cat_ <- function(expr, or=TRUE, ...){
   )
 }
 
+# Are the values in `A %in% <values>` known? They can be written in the rule or be a variable in the
+# workspace, but not another variable in the data: `A %in% B`.
+#
+# DIFFERS from errorlocate: that gives an error for `A %in% B`
+has_known_values <- function(values){
+  tryCatch(is.atomic(eval(values, globalenv())), error = function(e) FALSE)
+}
+
 # cat var info, utility function for collecting info with get_catvar
 cvi <- function(var, value, not){
   list(list(
     var = deparse(var),
-    value = eval(value), # we might want to evaluate in higher frame!
+    value = eval(value, globalenv()),
     not = not)) # this indicates if "var %in% value" or "!(var %in% value)"
 }
 

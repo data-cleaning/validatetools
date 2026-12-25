@@ -52,3 +52,14 @@ describe("%vin%", {
   })
   
 })
+describe("%in% with values that are not in the rule", {
+  it("ignores a rule with another variable", {
+    rules <- validator(r1 = A %in% B_, r2 = x > 0)
+    expect_warning(expect_false(is_infeasible(rules, verbose = FALSE)), "Ignoring rules: r1")
+  })
+  it("uses values from the workspace", {
+    assign("codes_", c("a", "b"), envir = globalenv())
+    on.exit(rm("codes_", envir = globalenv()))
+    expect_true(is_infeasible(validator(A %in% codes_, A == "c"), verbose = FALSE))
+  })
+})
