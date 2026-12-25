@@ -32,6 +32,17 @@ describe("results are correct", {
     expect_reference("x > 0 | x <= 1")
     expect_reference(c("x > 0 | x <= 1", "if (y == 0 & y > 1) x >= 1"))
   })
+  it("for rule sets that failed with presolve", {
+    # a redundant rule was missed
+    expect_reference(c(
+      "A == 'b'", "A %in% c('a', 'b') | y < 0 | x == -1", "if (A %in% c('a', 'b')) L == FALSE"
+    ))
+    # lpSolve did not stop
+    expect_reference(c(
+      "L == FALSE | y <= 2 | y < 1", "A == 'b' | L == FALSE | x == -1", "L == TRUE | A == 'b'",
+      "if (y >= 0 & x < 2) y < -1"
+    ))
+  })
   it("for random rule sets", {
     set.seed(1)
     for (i in 1:25){

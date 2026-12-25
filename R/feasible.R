@@ -17,7 +17,7 @@
 #' @export
 is_infeasible <- function(x, ..., verbose = interactive()){
   lp <- to_lp(x) # TODO find out how to treat eps for linear inequalities...
-  lpSolveAPI::lp.control(lp, presolve="rows", break.at.first = TRUE)
+  lpSolveAPI::lp.control(lp, break.at.first = TRUE)
   res <- solve(lp)
   # any of the following means that there is a solution found by lpSolveAPI:
   # TODO generate errors if the lpSolveAPI gives other return values...
@@ -157,10 +157,6 @@ detect_infeasible_rules <- function(x, weight = numeric(), ..., verbose = intera
     }
   }
   lp <- translate_mip_lp(mr, objective = objective) #TODO figure out "eps" param
-  lpSolveAPI::lp.control( lp
-                        #, verbose="full"
-                        , presolve="rows"
-                        )
   res <- solve(lp)
   
   if (res %in% c(0,1,4,12)){

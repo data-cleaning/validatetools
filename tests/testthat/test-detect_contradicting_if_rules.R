@@ -21,7 +21,8 @@ describe("detect contradictory categorical if clauses", {
     )
     
      a <- detect_contradicting_if_rules(v, verbose = FALSE)
-     expect_equal(a, list("a == \"a\"" = c("V2", "V1")))
+     # the order of the rules has no meaning
+     expect_equal(lapply(a, sort), list("a == \"a\"" = c("V1", "V2")))
   })
   
   it("detects contradictory categorical consequents clauses", {
@@ -31,7 +32,7 @@ describe("detect contradictory categorical if clauses", {
     )
     
     a <- detect_contradicting_if_rules(v, verbose=FALSE)
-    expect_equal(a, list("x > 0" = c("V2", "V1")))
+    expect_equal(lapply(a, sort), list("x > 0" = c("V1", "V2")))
   })
   
   it("detects contradictory categorical consequents clauses", {
@@ -41,7 +42,7 @@ describe("detect contradictory categorical if clauses", {
     )
     
     a <- detect_contradicting_if_rules(v, verbose=FALSE)
-    expect_equal(a, list("x > 0" = c("V2", "V1")))
+    expect_equal(lapply(a, sort), list("x > 0" = c("V1", "V2")))
   })
   
   it("detects conflicting chains", {
