@@ -34,7 +34,7 @@ describe("categorical", {
                   )
     coef <- cat_coefficients(v)
     # married -> adult
-    expect_equal(coef$A["V3", ], c(married = 1, adult = -1))
+    expect_equal(coef$A["V3", ], c(adult = -1, married = 1))
     expect_equal(coef$operator[3], "<=")
     expect_equal(coef$b[3], 0)
   })

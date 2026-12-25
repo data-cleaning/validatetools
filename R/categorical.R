@@ -1,6 +1,8 @@
+# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences are
+# marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
+
 INFIX_CAT_NAME <- ":"
 
-# TODO maybe change the code below to directly generate mip_rules
 # determine if a rule is categorical
 is_cat_ <- function(expr, or=TRUE, ...){
   # this allows for logicals such as "if (A) B"
@@ -13,6 +15,7 @@ is_cat_ <- function(expr, or=TRUE, ...){
   }
 
   op = op_to_s(expr)
+
   l <- left(expr)
   r <- right(expr)
 
@@ -41,7 +44,7 @@ cvi <- function(var, value, not){
 }
 
 # collect variable information within a rule, assumes that is_cat_ has been used
-# to check wether it is categorical
+# to check whether it is categorical
 get_catvar <- function(expr, not = FALSE){
   if (is.symbol(expr)){
     return(cvi(expr, TRUE, not))
@@ -74,18 +77,12 @@ bin_var_name <- function(x, infix=INFIX_CAT_NAME){
   } else {
     if (is.numeric(x$value)){
       warning("'", x$var, "' seems a categorical variable, please recode it as a factor in the data.
-Only use character or logical values in %in% statements to prevent this warning.",
+Only use character or logical values in %in% rules to prevent this warning.",
               call. = FALSE)
-      
+
     }
     paste0(x$var, infix, x$value)
   }
-}
-
-# input is mip_rule, results is character vector with infix names
-cat_var_name <- function(x, infix=INFIX_CAT_NAME){
-  suffix <- paste0(infix, ".*$")
-  gsub(suffix,"",names(x$a))
 }
 
 #' Check whether rules are categorical
@@ -97,18 +94,25 @@ cat_var_name <- function(x, infix=INFIX_CAT_NAME){
 #' @return logical indicating which rules are purely categorical/logical
 #' @example examples/categorical.R
 is_categorical <- function(x, ...){
-  sapply(x$rules, function(rule){
+
+  if (is.expression(x)){
+    return(vapply(x, is_cat_, TRUE))
+  }
+
+  stopifnot(inherits(x, "validator"))
+  vapply(x$rules, function(rule){
     is_cat_(rule@expr)
-  })
+  }, TRUE)
 }
 
-#' Get coefficient matrix from categorical rules
+#' Coefficients of categorical rules
 #'
-#' Get coefficient matrix from categorical edits, similar to
-#' linear_coefficients.
+#' Creates a matrix with a row for each categorical rule and a column for each category
+#' `<variable>:<category>`.
 #'
 #' @param x validator object
 #' @param ... not used
+#' @return `list` with the matrix `A`, the `operator` and the right hand side `b` of each rule.
 #' @keywords internal
 cat_coefficients <- function(x, ...){
   stopifnot(inherits(x, "expressionset"))
@@ -116,11 +120,13 @@ cat_coefficients <- function(x, ...){
   get_mr_matrix(mr)
 }
 
-#' get categorical rules as mip_rules
+#' Translate categorical rules into mip rules
 #'
-#' @param x expressionset object
+#' Rules that are not categorical are skipped.
+#'
+#' @param x validator object
 #' @param ... not used
-#' @return list of mip_rule
+#' @return `list` of [mip_rule()] objects.
 #' @keywords internal
 cat_as_mip_rules <- function(x, ...){
   cat_rules <- x[is_categorical(x)]
@@ -129,33 +135,76 @@ cat_as_mip_rules <- function(x, ...){
   })
 }
 
+# Translate a clause with only categorical/logical atoms into one mip rule.
+#
+# Each category is a binary variable `<var>:<category>`, a logical is a binary `<var>`.
+# At least one atom must be true. With P the variables in positive atoms and N those in negated
+# atoms:
+#
+#     sum(P) + sum(1 - N) >= 1    ->    sum(P) - sum(N) >= 1 - (number of negated atoms)
+#
+# This is stored in its normalized form, i.e. multiplied by -1 and with "<=".
+#
+# DIFFERS from errorlocate, which has a wrong result for these atoms:
+# - `A != FALSE` and `A != TRUE` were always true
+# - `A %in% c(TRUE, FALSE)` is always true, but within an "or" it was read as `A == TRUE`
+# - `A %in% c("a", "a")`, a repeated category, was never true
 cat_mip_rule_ <- function(e, name, ...){
-  rule_l <- get_catvar(e)
-  a <- unlist(lapply(rule_l, function(x){
-    vars <- bin_var_name(x)
-    # if (x %in% set) +1, if (!(x %in% set)) -1
-    coef <- rep(if(x$not || all(x$value == FALSE)) -1L else 1L, length(vars))
-    names(coef) <- vars
-    coef
+  atoms <- lapply(get_catvar(e), function(x){
+    x$value <- unique(x$value)
+    x
   })
-  )
 
-  # sum(a_pos) + sum(1-a_neg) >= 1
-  # condition is that at least one of the variable is true, extract the negated memberships
-  b <- 1 - sum(sapply(rule_l, function(x){
-    x$not || all(x$value == FALSE)
-  }))
-
-  if ( length(rule_l) == 1){
-    if ( isTRUE(length(a) > 1) 
-      || op(e) == "=="
-      || is.character(rule_l[[1]]$value)
-      ){  # this is a strict(er) version and allows for some optimization
-      mip_rule(a = a, op = "==", b = b, rule = name, type=sapply(a, function(x) 'binary'))
-    } else {
-      mip_rule(a = -a, op = "<=", b = -b, rule = name, type=sapply(a, function(x) 'binary')) # needed for logical variables
-    }
-  } else {
-    mip_rule(a = -a, op = "<=", b = -b, rule = name, type=sapply(a, function(x) 'binary')) # normalized version of a*x >= b
+  # an atom with both logical values is always true, or always false when it is negated
+  has_both <- vapply(atoms, function(x) is.logical(x$value) && all(c(TRUE, FALSE) %in% x$value), TRUE)
+  is_not <- vapply(atoms, function(x) x$not, TRUE)
+  always_true <- any(has_both & !is_not)
+  if (always_true || all(has_both)){
+    a <- setNames(0, atoms[[1]]$var)
+    # 0 <= 0 or 0 <= -1
+    return(mip_rule(a, "<=", b = if (always_true) 0 else -1, rule = name, type = binary_type(a)))
   }
+  atoms <- atoms[!has_both]
+
+  # `A == FALSE` is a negated atom, `!(A == FALSE)` is a positive one
+  is_negated <- vapply(atoms, function(x) xor(x$not, all(x$value == FALSE)), TRUE)
+
+  a <- unlist(Map(function(x, negated){
+    vars <- bin_var_name(x)
+    setNames(rep(if (negated) -1 else 1, length(vars)), vars)
+  }, atoms, is_negated))
+
+  # a variable can be used in several atoms
+  a <- vapply(split(a, factor(names(a), levels = unique(names(a)))), sum, 1)
+  b <- 1 - sum(is_negated)
+
+  if (length(atoms) > 1){
+    return(mip_rule(-a, op = "<=", b = -b, rule = name, type = binary_type(a)))
+  }
+
+  # With one atom the constraint is exact: precisely one of the categories is set (b = 1) or
+  # none of them (b = 0).
+  mip_rule(a, op = "==", b = b, rule = name, type = binary_type(a))
 }
+
+binary_type <- function(a){
+  setNames(rep("binary", length(a)), names(a))
+}
+
+# Make sure that a categorical variable has at most one value: A:a + A:b + ... <= 1. This is not guaranteed
+# when no rule specifies the domain.
+#
+# DIFFERS from errorlocate: that uses SOS constraints. In combination with `presolve = "rows"` these crash
+# lpSolve.
+fix_cat_domain <- function(rules){
+  type <- get_mr_type(rules)
+  categories <- names(type)[type == "binary" & grepl(INFIX_CAT_NAME, names(type), fixed = TRUE)]
+  domains <- split(categories, sub(paste0(INFIX_CAT_NAME, ".*$"), "", categories))
+  domain_rules <- lapply(names(domains), function(variable){
+    a <- setNames(rep(1, length(domains[[variable]])), domains[[variable]])
+    mip_rule(a, "<=", b = 1, rule = paste0(DOMAIN_PREFIX, variable), type = binary_type(a))
+  })
+  c(rules, domain_rules)
+}
+
+DOMAIN_PREFIX <- ".domain."

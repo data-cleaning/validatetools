@@ -10,77 +10,60 @@
 #' @return [validate::validator()] simplified rule set.
 simplify_conditional <- function(x, ...){
   x <- check_validator(x)
-  
+  clauses <- to_feasible_clauses(x)
+  exprs <- to_exprs(x)
+
   is_cond <- is_conditional(x) | is_categorical(x)
-  vals <- to_exprs(x)
   for (i in which(is_cond)){
-    cond <- vals[[i]]
-    
-    cond <- simplify_dnf(cond, vals[-i])
-    vals[[i]] <- cond
-
-    cond <- simplify_non_constraining(cond, vals)
-    vals[[i]] <- cond
-    
-    cond <- simplify_non_relaxing(cond, vals)
-    vals[[i]] <- cond
-    
-  }
-  # TODO set meta data correctly for the resulting rule set
-  do.call(validate::validator, vals)
-}
-
-
-simplify_non_relaxing <- function(cond_expr, vals){
-  clauses <- as_dnf(cond_expr)
-  clauses[] <- lapply(clauses, function(clause){
-    test_rules <- do.call(validate::validator, c(vals, clause))
-    if (is_infeasible(test_rules, verbose=FALSE)){
-      return(NULL)
+    original <- clauses[[i]]
+    for (k in seq_along(original)){
+      clauses[[i]][[k]] <- simplify_repeated(clauses[[i]][[k]])
+      clauses[[i]][[k]] <- simplify_non_constraining(clauses[[i]][[k]], clauses)
+      clauses[[i]][[k]] <- simplify_non_relaxing(clauses[[i]][[k]], clauses)
     }
-    clause
-  })
-  is_null <- sapply(clauses, is.null)
-  as.expression(clauses[!is_null], as_if = TRUE)[[1]]
-}
-
-simplify_non_constraining <- function(cond_expr, vals){
-  clauses <- as_dnf(cond_expr)
-  for (clause in clauses){
-    clause_neg <- invert_or_negate(clause)
-    test_rules <- do.call(validate::validator, c(vals, clause_neg))
-    if (is_infeasible(test_rules, verbose=FALSE)){
-      return(clause)
+    # rules that can not be simplified keep their original form
+    if (!identical(lengths(clauses[[i]]), lengths(original))){
+      exprs[[i]] <- clauses_to_expr(clauses[[i]])
     }
   }
-  cond_expr
+  replace_exprs(x, exprs)
 }
 
-# Remove the clauses that imply another clause of the same rule: `x > 0 | x > 1` equals `x > 0`.
-simplify_dnf <- function(cond_expr, vals){
-  clauses <- as_dnf(cond_expr)
-  rm <- integer()
-  for (i in seq_along(clauses)){
-    # Equal clauses imply each other. A clause that is already removed may not remove the other one.
-    if (i %in% rm){
-      next
-    }
-    clause_neg <- invert_or_negate(clauses[[i]])
-    for (j in seq_along(clauses)){
-      
-      if (i == j || j %in% rm){
+# Remove the atoms that imply another atom of the same clause: `x > 0 | x > 1` equals `x > 0`.
+simplify_repeated <- function(clause){
+  is_removed <- logical(length(clause))
+  for (i in seq_along(clause)){
+    for (j in seq_along(clause)){
+      # Equal atoms imply each other. An atom that is already removed may not remove the other one.
+      if (i == j || is_removed[i] || is_removed[j]){
         next
       }
-      
-      test_rules <- do.call(validate::validator,c(clauses[j], clause_neg))
-      if (is_infeasible(test_rules, verbose=FALSE)){
-        rm <- c(rm, j)
-        next
+      is_removed[j] <- is_implied_clause(clause[i], list(.test = list(clause[j])))
+    }
+  }
+  clause[!is_removed]
+}
+
+# If an atom is always true, given all rules, the other atoms are not needed: with the rules
+# `if (x < 0) y > 0` and `x < -1` the first rule can be written as `y > 0`.
+simplify_non_constraining <- function(clause, clauses){
+  if (length(clause) > 1){
+    for (i in seq_along(clause)){
+      if (is_implied_clause(clause[i], clauses)){
+        return(clause[i])
       }
     }
   }
-  if (length(rm)){
-    return(as.expression.dnf(clauses[-rm], as_if = TRUE)[[1]])
+  clause
+}
+
+# Remove atoms that are never true, given all rules.
+simplify_non_relaxing <- function(clause, clauses){
+  if (length(clause) == 1){
+    return(clause)
   }
-  cond_expr
+  is_possible <- vapply(seq_along(clause), function(i){
+    !is_infeasible_(c(clauses, list(.test = list(clause[i]))))
+  }, TRUE)
+  clause[is_possible]
 }

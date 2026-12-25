@@ -10,40 +10,34 @@
 #' @family feasibility
 #' @return `character` with conflicting rules.
 is_contradicted_by <- function(x, rule_name, verbose = interactive()){
-  rn <- rule_name %in% names(x)
-
-  if (any(!rn)){
-    nms <- paste0('"',rule_name[!rn], '"', collapse = ", ")
+  x <- check_validator(x)
+  is_known <- rule_name %in% names(x)
+  if (any(!is_known)){
+    nms <- paste0('"',rule_name[!is_known], '"', collapse = ", ")
     warning("Rule(s) ", nms, " not found in rule set 'x'.", call. = FALSE)
   }
-  
-  N <- length(x)
-  #weight <- rep(N, length(rule_name))
-  weight <- rep(Inf, length(rule_name))
-  names(weight) <- rule_name
-  
-  
-  res <- character()
-  contra <- detect_infeasible_rules(x, weight = weight, verbose = FALSE)
-  while (length(contra) && !any(contra %in% names(weight))){
-    res <- c(res, contra)
-    weight[contra] <- N 
-    contra <- detect_infeasible_rules(x, weight = weight, verbose = FALSE)
-  }
+
+  res <- contradicted_by(to_clauses(x), rule_name)
   if (isTRUE(verbose) && length(res)){
-    v <- x[rule_name] |> to_exprs() |> lapply(deparse_all)
-    v_cont <- x[res] |> to_exprs() |> lapply(deparse_all)
     message(
-      "Rule(s): \n",
-      paste0(" ", names(v), ": ", v, collapse = "\n"), 
-      "\ncontradicted by:\n",
-      paste0(" ", names(v_cont), ": ", v_cont, collapse = "\n")
+      "Rule(s): \n", rules_to_text(x, rule_name[is_known]),
+      "\ncontradicted by:\n", rules_to_text(x, res)
     )
   }
   res
 }
 
-# x <- validator( x > 1, r2 = x < 0, x > 2)
-# is_contradicted_by(x, "r2")
-# make_feasible(x, weight = c(r2=10))
-
+# Find the rules that contradict the rules `rule_name`: keep these rules, and remove other rules until there
+# is no contradiction. Rules that were found get a large weight, so a next round finds other rules.
+contradicted_by <- function(clauses, rule_name){
+  weight <- setNames(rep(Inf, length(rule_name)), rule_name)
+  res <- character()
+  repeat {
+    contra <- find_infeasible_rules(clauses, weight)
+    if (length(contra) == 0 || any(contra %in% names(weight))){
+      return(res)
+    }
+    res <- c(res, contra)
+    weight[contra] <- length(clauses)
+  }
+}

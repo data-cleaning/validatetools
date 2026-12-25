@@ -49,12 +49,12 @@ make_feasible(rules, weight=c(rule1=Inf), verbose = TRUE)
 is_contradicted_by(rules, "rule2", verbose = TRUE)
 }
 \seealso{
-Other feasibility: 
-\code{\link{detect_boundary_cat}()},
-\code{\link{detect_boundary_num}()},
-\code{\link{detect_contradicting_if_rules}()},
-\code{\link{detect_infeasible_rules}()},
-\code{\link{is_contradicted_by}()},
-\code{\link{make_feasible}()}
+Other feasibility:
+\code{\link[=detect_boundary_cat]{detect_boundary_cat()}},
+\code{\link[=detect_boundary_num]{detect_boundary_num()}},
+\code{\link[=detect_contradicting_if_rules]{detect_contradicting_if_rules()}},
+\code{\link[=detect_infeasible_rules]{detect_infeasible_rules()}},
+\code{\link[=is_contradicted_by]{is_contradicted_by()}},
+\code{\link[=make_feasible]{make_feasible()}}
 }
 \concept{feasibility}

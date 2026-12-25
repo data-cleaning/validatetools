@@ -18,44 +18,33 @@
 #' @return [data.frame()] with columns "variable", "lowerbound", "upperbound".
 detect_boundary_num <- function(x, eps = 1e-8, ...){
   x <- check_validator(x)
-  prec <- -log(eps, 10)
-  bounds <- sapply(get_variables_num(x), function(v){
-    bounds <- c(lower=-Inf, upper=Inf)
-    
-    objective <- setNames(1, v)
-    lp <- to_lp(x, objective = objective)
-    lpSolveAPI::lp.control(lp, presolve="none")
-    res <- solve(lp)
+  boundary_num(clauses_to_miprules(to_feasible_clauses(x)), eps)
+}
 
-    if (res %in% c(0,1,4,12)){ # succesful, TODO warn if failure...
-      i <- match(v, colnames(lp))
-      bounds[1] <- lpSolveAPI::get.variables(lp)[i]
-    }
-
-    objective <- setNames(-1, v)
-    lp <- to_lp(x, objective = objective)
-    lpSolveAPI::lp.control(lp, presolve="none")
-    # TODO check if was succesfull
-    
-    res <- solve(lp)
-    if (res %in% c(0,1,4,12)){
-      i <- match(v, colnames(lp))
-      bounds[2] <- lpSolveAPI::get.variables(lp)[i]
-    } else if (!(res %in% c(3,13))){
-      
-    }
-    return(bounds)
-  }, simplify = TRUE)
-  
-  if (length(bounds) == 0){ # when there are no numeric variables..
-    bounds <- matrix(ncol=0, nrow=2)
+boundary_num <- function(mr, eps){
+  variable <- get_variables_num(mr)
+  mr <- fix_cat_domain(mr)
+  digits <- -log(eps, 10)
+  bound <- function(sign){
+    vapply(variable, function(v) solve_boundary(mr, v, sign, unknown = -sign * Inf), 1)
   }
-  
-  data.frame( variable = colnames(bounds)
-            , lowerbound = round(bounds[1,], prec)
-            , upperbound = round(bounds[2,], prec)
-            , stringsAsFactors = FALSE
-            )
+  data.frame(
+    variable = variable,
+    lowerbound = round(bound(1), digits),
+    upperbound = round(bound(-1), digits),
+    stringsAsFactors = FALSE
+  )
+}
+
+# Lowest (sign = 1) or highest (sign = -1) value of a variable. `unknown` is returned if the solver finds no
+# solution, for a numerical variable this means that there is no bound.
+solve_boundary <- function(mr, variable, sign, unknown){
+  lp <- translate_mip_lp(mr, objective = setNames(sign, variable))
+  if (solve(lp) %in% c(0,1,4,12)){ # TODO warn if failure...
+    lpSolveAPI::get.variables(lp)[match(variable, colnames(lp))]
+  } else {
+    unknown
+  }
 }
 
 
@@ -73,50 +62,24 @@ detect_boundary_num <- function(x, eps = 1e-8, ...){
 #' category/value of a categorical variable.
 #' @export
 detect_boundary_cat <- function(x, ..., as_df = FALSE){
-  var_cat <- get_variables_cat(x)
-  bounds <- sapply(seq_len(nrow(var_cat)), function(i){
-    bounds <- c(min=0L, max=1L)
-    v <- var_cat$bin_variable[i]
-    
-    objective <- setNames(1, v)
-    lp <- to_lp(x, objective = objective)
-    lpSolveAPI::lp.control(lp, presolve="none")
-    res <- solve(lp)
-    
-    if (res %in% c(0,1,4,12)){ # succesful, TODO warn if failure...
-      i <- match(v, colnames(lp))
-      bounds[1] <- lpSolveAPI::get.variables(lp)[i]
-    }
-    
-    objective <- setNames(-1, v)
-    lp <- to_lp(x, objective = objective)
-    lpSolveAPI::lp.control(lp, presolve="none")
-    res <- solve(lp)
-    
-    if (res %in% c(0,1,4,12)){ # succesful, TODO warn if failure...
-      i <- match(v, colnames(lp))
-      bounds[2] <- lpSolveAPI::get.variables(lp)[i]
-    }
-    bounds
-  })
-  #stop("To be implemented")
-  # for each category detect bound
-  if (length(bounds)){
-    bounds = cbind(var_cat[-1], t(bounds))
-    if (isTRUE(as_df)){
-      return(bounds)
-    }
-    vals <- subset(bounds, max == 1)
-    vals <- tapply(vals$value, vals$variable, c, simplify = FALSE)
-    lapply(vals, function(x) x) # trick make an list array into a named list
-  } else{
-    NULL
+  x <- check_validator(x)
+  bounds <- boundary_cat(clauses_to_miprules(to_clauses(x)))
+  if (nrow(bounds) == 0){
+    return(NULL)
   }
+  if (isTRUE(as_df)){
+    return(bounds)
+  }
+  vals <- bounds[bounds$max == 1, ]
+  vals <- tapply(vals$value, vals$variable, c, simplify = FALSE)
+  lapply(vals, function(x) x) # trick make an list array into a named list
 }
 
-# rules <- x <-  validator( x > 1
-#                         , if (x > 0) A == 'a1'
-#                         , B %in% c("b1", "b2")
-#                         )
-# detect_boundary_cat(rules)
-
+boundary_cat <- function(mr){
+  var_cat <- get_variables_cat(mr)
+  mr <- fix_cat_domain(mr)
+  bound <- function(sign, unknown){
+    vapply(var_cat$bin_variable, function(v) solve_boundary(mr, v, sign, unknown), 1, USE.NAMES = FALSE)
+  }
+  cbind(var_cat[-1], min = bound(1, 0), max = bound(-1, 1))
+}

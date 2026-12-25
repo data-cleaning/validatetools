@@ -1,3 +1,27 @@
+# validatetools 0.7.0 (in development)
+
+* Many rules that were ignored are now used. **A rule set that was reported as feasible can therefore now be
+infeasible.** The translation of rules is taken from `errorlocate` 1.5.0. New are:
+
+    - rules with "and", also in the consequent: `if (x > 0) y > 0 & z > 0` (issue #14)
+    
+    - rules with "or" in the condition: `if (x > 0 | y > 0) z > 0`
+    
+    - `in_range()`, ratios such as `cost / turnover >= 0.6`, brackets and `!=` for numbers
+    
+    - variable groups (`var_group`) and assignments (`:=`), these gave an error.
+
+* Rules with a logical variable were sometimes translated incorrectly: `A != FALSE`, `A %in% c(TRUE, FALSE)` and
+rules in which the variable is used more than once, e.g. `L == TRUE | L == FALSE`.
+
+* Rules that are not changed by a simplification keep their original form, label and description. For example,
+`remove_redundancy()` no longer changes `if (x > 0) y > 0` into `x <= 0 | y > 0`.
+
+* `detect_contradicting_if_rules()` only checks the condition of an `if`. It also reported other parts of a rule,
+e.g. `y <= 0` for the rules `if (x > 0) y > 0` and `y > 1`.
+
+* A clear error when none of the rules can be checked.
+
 # validatetools 0.6.2
 
 * `simplify_conditional()` and `simplify_rules()` could return a rule set that accepts other data than the

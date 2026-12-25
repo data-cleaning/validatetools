@@ -1,0 +1,34 @@
+# Shared code with errorlocate
+
+The translation of rules into a mixed integer problem is shared with errorlocate. It was last synchronized with
+version 1.5.0.9000 (commit `ae8ffec`, 2026-12-25). The differences are marked in the code with `DIFFERS from errorlocate`.
+
+| File | Same as errorlocate, except |
+|---|---|
+| `R/dnf.R` | ratios are also rewritten within an `if`; `!=` for numbers; `as_if` for rules with `==`; `to_miprules()` is in `clauses.R` |
+| `R/expr_manip.R` | ratios with a negative denominator; `in_range(strict = TRUE)`; `is_constant()`; no `vectorize_logic()` |
+| `R/categorical.R` | logicals (`A != FALSE`, both values), repeated categories, `fix_cat_domain()` |
+| `R/conditional.R` | documentation only |
+| `R/linear.R` | no logarithms, `is_constant()` |
+| `R/mip_rule.R` | extra: `get_mr_expression()` and `get_mr_weights()` |
+| `R/soft-rule.R` | no `expect_values()` |
+
+Not shared: `R/clauses.R`, `R/utils.R` and `R/mip_lpsolve.R`.
+
+## Why we differ
+
+- **No data.** errorlocate combines rules with the values of a record. We compare rules with each other, so we
+  have no weights for variables, noise, logarithms or scaling with observed values.
+- **A ratio `a / b >= n`** is translated for both signs of `b`. errorlocate assumes that `b` is positive.
+- **Domains of categories** are linear constraints. errorlocate uses SOS constraints, which crash lpSolve in
+  combination with `presolve = "rows"`.
+- **Solver settings.** No presolve, `epsint = 1e-11`, `epspivot = 1e-9` and the default `epsd`. In 59,710 random
+  problems these had no errors. With `epsd = 1e-12`, as in errorlocate, there were 19 in 17,983.
+- **Clauses** are kept for each rule, so unchanged rules keep the form in which the user wrote them.
+
+## How to synchronize
+
+1. `diff` the shared files with the new version of errorlocate, and take over the changes.
+2. Keep the parts that are marked with `DIFFERS`, unless errorlocate has solved the problem.
+3. Run all tests with `NOT_CRAN=true`: `test-reference.R` compares the results with brute force.
+4. Update the version and commit in the header of the files and in this document.

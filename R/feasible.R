@@ -16,15 +16,11 @@
 #' @return TRUE or FALSE
 #' @export
 is_infeasible <- function(x, ..., verbose = interactive()){
-  lp <- to_lp(x) # TODO find out how to treat eps for linear inequalities...
-  lpSolveAPI::lp.control(lp, break.at.first = TRUE)
-  res <- solve(lp)
-  # any of the following means that there is a solution found by lpSolveAPI:
-  # TODO generate errors if the lpSolveAPI gives other return values...
-  i <- !(res %in% c(0,1,4,12))
-  
+  x <- check_validator(x)
+  infeasible <- is_infeasible_(to_clauses(x))
+
   if (isTRUE(verbose)){
-    if (i){
+    if (infeasible){
       message(
         "The rule set is infeasible:\n",
         "  use `detect_infeasible_rules()` and `is_contradicted_by` to find out\n",
@@ -40,8 +36,7 @@ is_infeasible <- function(x, ..., verbose = interactive()){
       )
     }
   }
-  
-  i
+  infeasible
 }
 
 is_feasible <- function(x, ...){
@@ -75,7 +70,7 @@ make_feasible <- function(x, ..., verbose = interactive()){
   }
   
   message("Dropping rule(s): ", paste0('"', dropping, '"', collapse=", "))
-  x[-match(dropping, names(x))]
+  select_rules(x, !names(x) %in% dropping)
 }
 
 #' Detect which rules cause infeasibility
@@ -93,91 +88,75 @@ make_feasible <- function(x, ..., verbose = interactive()){
 #' @param verbose if `TRUE` it prints the infeasible rules that have been found.
 #' @return `character` with the names of the rules that are causing infeasibility.
 detect_infeasible_rules <- function(x, weight = numeric(), ..., verbose = interactive()){
-  # browser()
-  if (!is_infeasible(x, verbose=FALSE)){
+  x <- check_validator(x)
+  clauses <- to_clauses(x)
+  if (!is_infeasible_(clauses)){
     return(character())
   }
-  # browser()
 
-  mr <- to_miprules(x)
-  mr <- fix_cat_domain(mr)
-  
-  nms <- mr |> sapply(\(x) x$rule)
-  # meaning: all rules that start with a dot are "hard rules"
-  w_inf <- nms[grepl("^\\.", nms)] |> sapply(\(x) Inf)
-  weight <- c(weight, w_inf)
-
-  is_equality <- sapply(mr, function(m){
-    m$op == "==" && all(m$type == "double")
-  })
-  
-  # replace each equality with two inequalities
-  if (any(is_equality)){
-    mr[is_equality] <- lapply(mr[is_equality], function(m){
-      m$op <- "<="
-      m
-    })
-    
-    mr <- c(mr, lapply(mr[is_equality], function(m){
-      m$a <- -m$a
-      m$b <- -m$b
-      m
-    }))
-  }
-  
-  # make all rules soft rules
-  wl <- as.list(weight)
-  objective <- numeric()
-  mr <- lapply(mr , function(r){
-    w <- wl[[r$rule]]
-    exclude <- (is.numeric(w) && w == Inf)
-    if (exclude){
-      return(r)
-    }
-    
-    is_lin <- all(r$type == "double")
-    is_cat <- all(r$type == "binary")
-    if (is_lin){
-      r <- soft_lin_rule(r, prefix = ".delta_")
-    } else if (is_cat){
-      r <- soft_cat_rule(r, prefix = ".delta_")
-    } else {
-      return(r)
-    }
-    r$weight <- 1
-    objective[[paste0(".delta_", r$rule)]] <<- r$weight
-    r
-  })
-  # set the weights to the weights supplied by the user
-  if (length(weight) && !is.null(names(weight))){
-    weight <- weight[sapply(weight, is.finite)]
-    if (length(weight)){
-      names(weight) <- paste0(".delta_", names(weight))
-      objective[names(weight)] <- weight
-    }
-  }
-  lp <- translate_mip_lp(mr, objective = objective) #TODO figure out "eps" param
-  res <- solve(lp)
-  
-  if (res %in% c(0,1,4,12)){
-    vars <- lpSolveAPI::get.variables(lp)
-    names(vars) <- colnames(lp)
-    idx <- grep("^\\.delta_", names(vars))
-    rules <- vars[idx]
-    names(rules) <- sub("^\\.delta_", "", names(rules))
-    
-    dropping <- names(rules)[rules == 1]
-    if (isTRUE(verbose)){
-       v <- x[dropping] |> to_exprs() |> lapply(deparse_all)
-       message("Found: \n", paste0("  ", names(v), ": ", v, collapse = "\n"))
-    }
-    dropping
-  } else {
+  dropping <- find_infeasible_rules(clauses, weight)
+  if (is.null(dropping)){
     stop("No solution found to make system feasible.", call. = FALSE)
   }
+  if (isTRUE(verbose)){
+    message("Found: \n", rules_to_text(x, dropping))
+  }
+  dropping
 }
 
-# x <- validator( x > 1, r2 = x < 0, x > 2)
-# detect_infeasible_rules(x, weight = c(r2=10))
-# make_feasible(x, weight = c(r2=10))
+# Names of the rules that must be removed to make the rules feasible, such that their total weight is as low
+# as possible. Rules with weight `Inf` are kept. Returns NULL when that is not possible.
+#
+# Each rule is made soft: it may be violated, but then its variable `.delta_<rule>` is 1.
+find_infeasible_rules <- function(clauses, weight = numeric()){
+  mr <- split_equalities(fix_cat_domain(clauses_to_miprules(clauses)))
+  is_hard <- function(name){
+    startsWith(name, DOMAIN_PREFIX) || identical(unname(weight[name]), Inf)
+  }
 
+  delta <- character()
+  mr <- lapply(mr, function(r){
+    if (is_hard(r$rule)){
+      return(r)
+    }
+    if (all(r$type == "double")){
+      r <- soft_lin_rule(r)
+    } else if (all(r$type == "binary")){
+      r <- soft_cat_rule(r)
+    } else {
+      return(r) # `<rule>._lin<i>`: the linear part of a conditional rule, switched by the rule itself
+    }
+    delta <<- c(delta, r$rule)
+    r
+  })
+  delta <- unique(delta)
+  objective <- setNames(rep(1, length(delta)), delta)
+  weight <- weight[is.finite(weight)]
+  objective[names(weight)] <- weight
+  if (length(objective)){
+    names(objective) <- paste0(".delta_", names(objective))
+  }
+
+  lp <- translate_mip_lp(mr, objective = objective) #TODO figure out "eps" param
+  if (!(solve(lp) %in% c(0,1,4,12))){
+    return(NULL)
+  }
+  values <- setNames(lpSolveAPI::get.variables(lp), colnames(lp))
+  delta[values[paste0(".delta_", delta)] > 0.5]
+}
+
+# replace each linear equality with two inequalities, these can be made soft
+split_equalities <- function(mr){
+  is_equality <- vapply(mr, function(m) m$op == "==" && all(m$type == "double"), TRUE)
+  lower <- lapply(mr[is_equality], function(m){
+    m$op <- "<="
+    m$a <- -m$a
+    m$b <- -m$b
+    m
+  })
+  mr[is_equality] <- lapply(mr[is_equality], function(m){
+    m$op <- "<="
+    m
+  })
+  c(mr, lower)
+}

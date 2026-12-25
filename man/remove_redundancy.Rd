@@ -43,11 +43,11 @@ detect_redundancy(rules)
 
 }
 \seealso{
-Other redundancy: 
-\code{\link{detect_fixed_variables}()},
-\code{\link{detect_redundancy}()},
-\code{\link{is_implied_by}()},
-\code{\link{simplify_fixed_variables}()},
-\code{\link{simplify_rules}()}
+Other redundancy:
+\code{\link[=detect_fixed_variables]{detect_fixed_variables()}},
+\code{\link[=detect_redundancy]{detect_redundancy()}},
+\code{\link[=is_implied_by]{is_implied_by()}},
+\code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}},
+\code{\link[=simplify_rules]{simplify_rules()}}
 }
 \concept{redundancy}

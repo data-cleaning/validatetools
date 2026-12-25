@@ -9,7 +9,7 @@ detect_contradicting_if_rules(x, ..., verbose = interactive())
 \arguments{
 \item{x}{A validator object.}
 
-\item{...}{Additional arguments passed to \code{detect_if_clauses}.}
+\item{...}{not used.}
 
 \item{verbose}{Logical. If \code{TRUE}, print the results.}
 }
@@ -54,12 +54,12 @@ conflicts <- detect_contradicting_if_rules(rules, verbose=TRUE)
 
 }
 \seealso{
-Other feasibility: 
-\code{\link{detect_boundary_cat}()},
-\code{\link{detect_boundary_num}()},
-\code{\link{detect_infeasible_rules}()},
-\code{\link{is_contradicted_by}()},
-\code{\link{is_infeasible}()},
-\code{\link{make_feasible}()}
+Other feasibility:
+\code{\link[=detect_boundary_cat]{detect_boundary_cat()}},
+\code{\link[=detect_boundary_num]{detect_boundary_num()}},
+\code{\link[=detect_infeasible_rules]{detect_infeasible_rules()}},
+\code{\link[=is_contradicted_by]{is_contradicted_by()}},
+\code{\link[=is_infeasible]{is_infeasible()}},
+\code{\link[=make_feasible]{make_feasible()}}
 }
 \concept{feasibility}

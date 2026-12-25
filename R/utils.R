@@ -1,49 +1,93 @@
-# makes a copy of the validation object
-check_validator <- function(x, copy = TRUE, check_infeasible = TRUE){
+# Checks that `x` is a rule set, and returns it with unique rule names
+check_validator <- function(x){
   if (!inherits(x, "validator")){
-    stop("This method needs a 'validator' object, but was given a '", class(x), "'.",call. = FALSE)
+    stop(
+      "This method needs a 'validator' object, but was given a '", class(x)[1], "'.",
+      call. = FALSE
+    )
   }
-  if (isTRUE(check_infeasible) && is_infeasible(x, verbose=FALSE)){
-    stop("This rule set is infeasible. Please fix and repair the rule set with `make_feasible` before continuing.", call. = FALSE)
+  if (anyDuplicated(names(x))){
+    rule_names <- make.unique(names(x))
+    x <- select_rules(x) # copy, otherwise the rule set of the user is changed
+    names(x) <- rule_names
   }
   invisible(x)
 }
 
+# The expressions of the rules, as written by the user
 to_exprs <- function(x, ...){
-  x$exprs( lin_eq_eps   = 0
-         , lin_ineq_eps = 0
-         , replace_in   = FALSE
-         , vectorize    = FALSE
-         )
+  x$exprs(
+    lin_eq_eps    = 0,
+    lin_ineq_eps  = 0,
+    replace_in    = FALSE,
+    vectorize     = FALSE,
+    expand_groups = FALSE
+  )
 }
 
-
-get_variables_num <- function(x){
-  var_num <- sapply(to_miprules(x), function(mr){
-    names(mr$type)[mr$type == "double"]
+# The expressions of the rules in which assignments (`:=`) are filled in and variable groups are expanded.
+# The attribute "rule_nr" is the number of the rule in `x` of each expression: a rule with a `var_group` has
+# several expressions, an assignment has none.
+#
+# DIFFERS from `to_exprs()` in errorlocate: that does not keep track of the original rules
+expand_exprs <- function(x){
+  exprs <- x$exprs(
+    lin_eq_eps         = 0,
+    lin_ineq_eps       = 0,
+    replace_in         = FALSE,
+    vectorize          = FALSE,
+    expand_assignments = TRUE,
+    expand_groups      = TRUE
+  )
+  rule_nr <- vapply(exprs, function(e) as.integer(attr(e, "reference"))[1], 1L)
+  exprs <- lapply(exprs, function(e){
+    attr(e, "reference") <- NULL
+    e
   })
-  unique(unlist(var_num))
+  attr(exprs, "rule_nr") <- unname(rule_nr)
+  exprs
 }
 
-get_variables_cat <- function(x){
-  var_cat <- lapply(to_miprules(x), function(mr){
-    nms <- names(mr$type)
-    nms[mr$type == "binary" & grepl(":", nms)]
-  })
-  var_cat <- unique(var_cat |> unlist())
-  if (length(var_cat) == 0){
-    return(
-      data.frame( bin_variable = character(0)
-                , variable     = character(0)
-                , value        = character(0)
-                , stringsAsFactors = FALSE
-      )
-    )
-  }
+# Copy of `x` with the rules `i`. In contrast to `x[i]` it does not turn the options into local options, which
+# gives a message when the result is printed.
+select_rules <- function(x, i = seq_along(x)){
+  res <- x$copy()
+  res$rules <- x$rules[i]
+  res
+}
 
-  data.frame( bin_variable = var_cat
-            , variable     = sub(":.*$", "", var_cat)
-            , value        = sub("^.*:", "", var_cat)
-            , stringsAsFactors = FALSE
-            )
+# Copy of `x` with new expressions: `exprs[[i]]` replaces the expression of rule `rule_nr[i]`. Rules that
+# are not in `rule_nr` are removed. The rules keep their metadata.
+replace_exprs <- function(x, exprs, rule_nr = seq_along(x)){
+  res <- select_rules(x)
+  res$rules <- Map(function(nr, e){
+    rule <- x$rules[[nr]]
+    rule@expr <- e
+    rule
+  }, rule_nr, unname(exprs))
+  res
+}
+
+# numerical variables in a list of mip rules
+get_variables_num <- function(mr){
+  type <- get_mr_type(mr)
+  names(type)[type == "double"]
+}
+
+# categories in a list of mip rules
+get_variables_cat <- function(mr){
+  type <- get_mr_type(mr)
+  var_cat <- names(type)[type == "binary" & grepl(INFIX_CAT_NAME, names(type), fixed = TRUE)]
+  data.frame(
+    bin_variable = as.character(var_cat),
+    variable     = sub(":.*$", "", var_cat),
+    value        = sub("^.*:", "", var_cat),
+    stringsAsFactors = FALSE
+  )
+}
+
+# message with the names and expressions of rules
+rules_to_text <- function(x, rule_names){
+  exprs <- to_exprs(x)[rule_names]
+  paste0("  ", names(exprs), ": ", vapply(exprs, deparse_all, ""), collapse = "\n")
 }

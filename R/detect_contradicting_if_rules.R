@@ -15,7 +15,7 @@
 #' See examples for more details.
 #' 
 #' @param x A validator object.
-#' @param ... Additional arguments passed to `detect_if_clauses`.
+#' @param ... not used.
 #' @param verbose Logical. If `TRUE`, print the results.
 #' @return A list of contradictions found in the if clauses, or `NULL` if none are found.
 #' @family feasibility
@@ -50,46 +50,37 @@ detect_contradicting_if_rules <- function(x, ..., verbose = interactive()){
   invisible(res)
 }
 
-# Detect if clauses that contradict each other. This is useful to detect if clauses that are not satistifable
+# For each if-rule: is its condition possible, given all rules? If not, which rules prevent it?
 detect_if_clauses <- function(x, ...){
   x <- check_validator(x)
-  is_cond <- is_conditional(x) | is_categorical(x)
-  vals <- to_exprs(x)
-  
+  clauses <- to_feasible_clauses(x)
+
+  exprs <- expand_exprs(x)
+  is_used <- lengths(clauses)[attr(exprs, "rule_nr")] > 0
+  conditions <- lapply(unname(exprs[is_used]), if_condition)
+  conditions <- conditions[!vapply(conditions, is.null, TRUE)]
+
   l <- list()
-  for (i in which(is_cond)){
-    cond <- vals[[i]]
-    r <- check_condition(cond, x)
-    l[names(r)] <- r
+  for (cond in conditions){
+    test <- list(.condition = as_dnfs(cond))
+    if (is_infeasible_(c(clauses, test))){
+      l[[deparse_all(cond)]] <- contradicted_by(c(clauses, test), ".condition")
+    }
   }
-  
   l
 }
 
-check_condition <- function(cond_expr, x){
-  clauses <- as_dnf(cond_expr)
-  
-  # test whether it is an if statement
-  if (length(clauses) <= 1){
+# The condition of an if-rule, also when it is written as `!(condition) | consequent`. NULL if there is none.
+if_condition <- function(e){
+  e <- consume(e)
+  if (op_to_s(e) == "if"){
+    return(consume(left(e)))
+  }
+  if (!op_to_s(e) %in% c("|", "||")){
     return(NULL)
   }
-   # browser()
-  cond <- lapply(clauses, invert_or_negate)
-  names(cond) <- paste0(".test", seq_along(cond))
-  cond_s <- sapply(cond, deparse_all)
-
-  l <- list()
-  
-  for (i in seq_along(cond)){
-    cd <- cond[-i]
-    v <- x + do.call(validate::validator, cd)
-    if (is_feasible(v, verbose=FALSE)){
-      next
-    }
-    v1 <- is_contradicted_by(v, names(cd), verbose = FALSE)
-    c_s <- paste0(cond_s[-i], collapse = " && ")
-    l[[c_s]] <- v1
+  while (op_to_s(e) %in% c("|", "||")){
+    e <- consume(left(e))
   }
-  
-  l
+  if (op_to_s(e) == "!") consume(left(e))
 }

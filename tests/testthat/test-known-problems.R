@@ -4,15 +4,6 @@
 infeasible <- function(...) is_infeasible(validator(...), verbose = FALSE)
 
 describe("known problems: wrong results", {
-  it("W2: a logical that is used twice in a rule", {
-    known_problem("W2", expect_reference("L == TRUE | L == FALSE"))
-  })
-  it("W3: a logical with both values", {
-    known_problem("W3", expect_false(infeasible(A %in% c(TRUE, FALSE), A == FALSE)))
-  })
-  it("W4: A != FALSE", {
-    known_problem("W4", expect_true(infeasible(A != FALSE, A == FALSE)))
-  })
   it("W5: small difference between strict inequalities", {
     known_problem("W5", expect_false(infeasible(x > 0, x < 0.001)))
   })
@@ -58,31 +49,7 @@ describe("known problems: wrong results", {
   })
 })
 
-describe("known problems: errors and skipped rules", {
-  it("&, in_range, ratios and brackets (#14)", {
-    known_problem("#14", expect_true(infeasible(x > 0 & y > 0, y < -1)))
-  })
-  it("or in a condition", {
-    known_problem("2.2", expect_true(infeasible(if (x > 0 | y > 0) z > 0, y > 1, z < -1)))
-  })
-  it("in_range", {
-    known_problem("2.2", expect_true(infeasible(in_range(x, 0, 1), x > 2)))
-  })
-  it("ratios", {
-    known_problem("2.2", expect_true(infeasible(a / b >= 0.6, b == 10, a == 1)))
-  })
-  it("brackets", {
-    known_problem("2.2", expect_true(infeasible((x + y) > 1, 2 * (x + y) < 1)))
-  })
-  it("var_group", {
-    known_problem("2.2", expect_true(infeasible(G := var_group(x, y), G > 0, x < -1)))
-  })
-  it("assignments", {
-    known_problem("2.2", expect_true(infeasible(m := x + y, m > 5, x < 1, y < 1)))
-  })
-  it("no rule can be used", {
-    known_problem("2.2", expect_error(infeasible(mean(x) > 1), "no rules", ignore.case = TRUE))
-  })
+describe("known problems: errors", {
   it("weight with an unknown name", {
     known_problem("2.2", {
       rules <- validator(r1 = x > 1, r2 = x < 0)

@@ -1,4 +1,18 @@
-#TODO rename to mip_*
+# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences are
+# marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
+
+# Soft constraints -------------------------------------------------------------
+#
+# A soft constraint may be violated, but that sets the binary variable `.delta_<rule>` to 1, which adds the
+# weight of the rule to the objective.
+#
+# DIFFERS from errorlocate: here the rules are soft (to find contradictions), there the values of a record.
+# So `expect_values()` is not needed.
+
+# Largest absolute value that is supported, and the big M used to switch off a linear constraint.
+# If M is too small, valid solutions are excluded: a value can not change more than M.
+# If it is too large the solver sees a tiny (rounded) `.delta_` as zero, so M is a compromise.
+MAX_VALUE <- 1e7
 
 # convert statements of A == '1' into A + .delta_A == '1'
 # convert statements of a:a - b:b <= 0 into a:a - b:b - delta <= 0
@@ -13,96 +27,15 @@ soft_cat_rule <- function(x, prefix=".delta_", name = x$rule,  ...){
   x
 }
 
-soft_lin_rule <- function( x, prefix=".delta_", name = x$rule, ...
-                         , M = 1e7
-                         ){
-  # assumes a mip_rule abides a*x <= b
-  # so a soft rules is of form a*x <= b + M*delta
+# a*x <= b   ->   a*x - M*delta <= b, so with delta == 1 the constraint has no effect.
+# Assumes that the rule has been normalized with `rewrite_mip_rule()`.
+soft_lin_rule <- function(
+  x, prefix=".delta_", name = x$rule, ...,
+  M = MAX_VALUE
+){
   stopifnot(inherits(x, "mip_rule"))
-  nms <- c(names(x$a), paste0(prefix, name, collapse = ""))
-  x$a <- c(x$a, -M)
-  x$type <- c(x$type, "binary")
-  names(x$a) <- nms
-  names(x$type) <- nms
+  nm <- paste0(prefix, name)
+  x$a <- c(x$a, setNames(-M, nm))
+  x$type <- c(x$type, setNames("binary", nm))
   x
-}
-
-suffix <- function(suffix){
-  function(x){
-    paste0(x, suffix)
-  }
-}
-
-eps_plus <- suffix("_eps_plus")
-eps_min <- suffix("_eps_min")
-
-#' expect values
-#'
-#' @param values named list of values.
-#' @param weights named numeric of equal length as values.
-#' @param ... not used
-#' @keywords internal
-expect_values <- function(values, weights, ...){
-  if (missing(weights)){
-    weights <- rep(1, length(values))
-    names(weights) <- names(values)
-  }
-
-  stopifnot(
-    length(values) == length(weights),
-    all(names(values) %in% names(weights))
-  )
-  # assure that weights have same order as values
-  #weights <- weights[names(values)]
-
-  is_numeric <- vapply(values, is.numeric, TRUE)
-  lin_values <- values[is_numeric]
-  lin_is_na <- vapply(lin_values, is.na, TRUE)
-
-  lin_values[lin_is_na] <- -1
-  lin_rules1 <- lapply(names(lin_values), function(n){
-    a <- setNames(1, n)
-    b <- lin_values[[n]]
-    w <- weights[n]
-    if (is.finite(w)){
-      soft_lin_rule(mip_rule(a = a, op = "<=", b = b, rule = n, weight = w))
-    } else {
-      mip_rule(a = a, op = "==", b = b, rule = n, weight = Inf)
-    }
-  })
-
-  # set all NA values to 1 to create contradictory statement
-  lin_values[lin_is_na] <- 1
-
-  lin_rules2 <- lapply(names(lin_values), function(n){
-    a <- setNames(1, n)
-    b <- lin_values[[n]]
-    w <- weights[n]
-    if (is.finite(w)){
-      soft_lin_rule(mip_rule(a = -a, op = "<=", b = -b, rule = n, weight = w))
-    } else {
-      NULL
-    }
-  })
-
-  cat_values <- values[!is_numeric]
-  cat_rules <- lapply(names(cat_values), function(n){
-    value <- cat_values[[n]]
-    a <- setNames(1, paste0(n, INFIX_CAT_NAME, value))
-    b <- 1
-
-    if (is.logical(value)){
-      names(a) <- n
-      if (!value){
-        a <- -a
-        b <- 0
-      }
-    }
-    soft_cat_rule(mip_rule( a = a, op = "==", b = b, rule = n
-                          , weight = weights[n], type=sapply(a, function(x) "binary")
-                          )
-                  )
-  })
-
-  c(lin_rules1, lin_rules2, cat_rules)
 }

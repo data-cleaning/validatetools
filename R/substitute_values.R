@@ -1,7 +1,3 @@
-#' @importFrom utils packageVersion
-NULL 
-
-
 #' substitute a value in a rule set
 #' 
 #' Substitute values / fill in a value for one ore more variables, thereby 
@@ -15,84 +11,84 @@ NULL
 #' @export
 substitute_values <- function (.x, .values = list(...), ..., .add_constraints = TRUE){
   .x <- check_validator(.x)
-  
+  to_feasible_clauses(.x)
+
   if (length(.values) == 0){
     return(.x)
   }
-  
-  vals <- lapply(to_exprs(.x), function(e){
-    e <- substituteDirect(e, .values)
-    tryCatch({
-      # Workaround to make upgrade possible
-      if (packageVersion("validate") < "0.2.2"){
-        r <- eval(e, envir = list(), enclos = NULL)
-      } else {
-        # we need to explicitly include this '%in%'-replacement from 'validate'
-        r <- eval(e, envir = list(`%vin%`=validate::`%vin%`), enclos = NULL)
-      }
-      # to deal with non-mip translatable rules
-      if (!is.logical(r)){
-        r <- e
-      }
-      r
-    }, error = function(x){
-      e
-    })
-  })
-  is_cond <- is_conditional(.x) | is_categorical(.x)
-  vals[is_cond] <- lapply(vals[is_cond], function(cond){
-    if (is.null(cond)){
-      return(TRUE)
-    }
-    clauses <- as_dnf(cond)
-    # try to simplify clauses
-    s_clauses <- lapply(clauses, function(clause){
-      tryCatch( r <- eval(clause, envir = list(), enclos = NULL)
-              , error = function(x) {
-                       clause
-        })
-    })
-    class(s_clauses) <- class(clauses)
-    is_logi_clause <- sapply(s_clauses, is.logical)
-    if (any(unlist(s_clauses[is_logi_clause]))){
-      # one of the clause is TRUE so the whole statement is TRUE
-      TRUE
-    } else if (any(is_logi_clause)){
-      # remove parts that are FALSE
-      s_clauses <- s_clauses[!is_logi_clause]
-      as.expression(s_clauses, as_if = TRUE)[[1]] # turn into an expression
-    } else {
-      cond
-    }
-  })
-  
-  is_logical <- sapply(vals, is.logical)
-  if (any(is_logical)) {
-    is_true <- unlist(vals[is_logical])
-    if (!all(is_true)) {
-      broken <- names(is_true)[!is_true]
-      warning("Invalid substition/rule set: rule(s) '", to_exprs(.x[broken]), "' evaluate to FALSE", call. = FALSE)
-    }
+
+  exprs <- to_exprs(.x)
+  rule_nr <- seq_along(exprs)
+  if (any(vapply(exprs, op_to_s, "") == ":=")){
+    # a value can not be substituted in a variable group, so expand these
+    exprs <- expand_exprs(.x)
+    rule_nr <- attr(exprs, "rule_nr")
   }
-  
-  vals <- vals[!is_logical]
+  exprs <- lapply(exprs, function(e) simplify_constants(substituteDirect(e, .values)))
+
+  is_true <- vapply(exprs, isTRUE, TRUE)
+  is_false <- vapply(exprs, isFALSE, TRUE)
+  if (any(is_false)){
+    warning(
+      "Invalid substitution/rule set: rule(s) ",
+      paste0("'", vapply(to_exprs(.x)[unique(rule_nr[is_false])], deparse_all, ""), "'", collapse = ", "),
+      " evaluate to FALSE",
+      call. = FALSE
+    )
+  }
+  is_kept <- !(is_true | is_false)
+  res <- replace_exprs(.x, exprs[is_kept], rule_nr[is_kept])
+  if (any(is_kept)){
+    names(res) <- names(exprs)[is_kept] # rules of a variable group have a new name
+  }
+
   if (isTRUE(.add_constraints)){
     eq_ <- lapply(names(.values), function(v){
       substitute(v == value, list(v=as.symbol(v), value=.values[[v]]))
     })
     names(eq_) <- paste0(".const_", names(.values))
-    vals <- c(vals, eq_)
+    res$rules <- c(res$rules, do.call(validate::validator, eq_)$rules)
   }
-  # TODO improve the metadata of the resulting validator object!
-  do.call(validate::validator, vals)
+  res
 }
 
-# library(validate)
-# rules <- validator(rule1 = x > 1, rule2 = y > x)
-# substitute_values(rules, list(x=2))
-# #
-# #
-# rules <- validator(gender %in% c("male","female"), if (gender == "male") x > 6)
-# substitute_values(rules, gender="female")
-# x <- rules
-# x
+# Evaluate (the parts of) an expression that do not contain variables. Returns `TRUE` or `FALSE` if the
+# result is known, otherwise an expression.
+simplify_constants <- function(e){
+  value <- eval_constant(e)
+  if (is.logical(value)){
+    return(value)
+  }
+  if (!is_translatable_(e)){
+    return(e)
+  }
+
+  is_changed <- FALSE
+  clauses <- list()
+  for (clause in as_dnfs(e)){
+    values <- lapply(clause, eval_constant)
+    if (any(vapply(values, isTRUE, TRUE))){
+      is_changed <- TRUE # this clause is always true
+      next
+    }
+    is_false <- vapply(values, isFALSE, TRUE)
+    if (all(is_false)){
+      return(FALSE)
+    }
+    is_changed <- is_changed || any(is_false)
+    clauses <- c(clauses, list(clause[!is_false]))
+  }
+  if (length(clauses) == 0){
+    return(TRUE)
+  }
+  if (is_changed) clauses_to_expr(clauses) else e
+}
+
+# The value of an expression without variables, NULL if it has variables
+eval_constant <- function(e){
+  # we need to explicitly include the '%in%'-replacement from 'validate'
+  tryCatch(
+    eval(e, envir = list(`%vin%` = validate::`%vin%`), enclos = NULL),
+    error = function(err) NULL
+  )
+}

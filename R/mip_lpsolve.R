@@ -22,14 +22,19 @@ translate_mip_lp <- function( rules
                             , ncol = nvar
                             )
 
-  # No presolve: with `presolve = "rows"` lpSolve sometimes reports a wrong status (feasible or infeasible)
-  # or does not stop at all. The problems are small, so presolve does not save time.
-  # With smaller values for `epsint` and `epspivot`, such as 1e-15, it sometimes misses solutions.
-  lpSolveAPI::lp.control( lps,
-                          presolve = "none",
-                          epsint = 1e-11,
-                          epspivot = 1e-9
-                        )
+  # These settings had no errors in a comparison of 60,000 random problems with brute force.
+  #
+  # DIFFERS from errorlocate:
+  # - no presolve: with `presolve = "rows"` lpSolve sometimes reports a wrong status or does not stop at all
+  # - the default `epsd` (1e-9): with 1e-12 it sometimes finds a solution that is not valid
+  #
+  # With smaller values for `epsint` and `epspivot`, such as 1e-15, it misses solutions.
+  lpSolveAPI::lp.control(
+    lps,
+    presolve = "none",
+    epsint   = 1e-11,
+    epspivot = 1e-9
+  )
 
   dimnames(lps) <- dimnames(A)
 
@@ -71,9 +76,3 @@ translate_mip_lp <- function( rules
   lpSolveAPI::set.constr.value(lps, b)
   lps
 }
-
-### testing
-
-# v <- validator( a>1, b+4 > c-z, A %in% "a")
-# rules <- lin_as_mip_rules(v)
-# translate_mip_lp(c(rules, cat_as_mip_rules(v)))

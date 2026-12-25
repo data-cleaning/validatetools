@@ -66,23 +66,29 @@ expect_reference <- function(text){
   })
 }
 
-# Random rules of the types that are supported. `A` and `L` are used at most once in a rule, because a
-# rule such as `L == TRUE | L == FALSE` is a known problem (W2), see test-known-problems.R
+# Random rules of all types that are supported.
 random_rule <- function(){
   one_of <- function(...) sample(c(...), 1)
+  sprintf_atoms <- function(fmt) do.call(sprintf, c(fmt, as.list(sample(atoms))[seq_len(n_atoms(fmt))]))
+  n_atoms <- function(fmt) lengths(regmatches(fmt, gregexpr("%s", fmt, fixed = TRUE)))
   number <- function(){
     paste(one_of("x", "y"), one_of(">", ">=", "<", "<=", "=="), one_of(-1:2))
   }
-  category <- one_of("A == 'a'", "A == 'b'", "A != 'a'", "A %in% c('a', 'b')")
-  logical <- one_of("L == TRUE", "L == FALSE")
-  atoms <- sample(c(number(), number(), number(), category, logical))
+  category <- function() one_of("A == 'a'", "A == 'b'", "A != 'a'", "A %in% c('a', 'b')")
+  logical <- function() one_of("L == TRUE", "L == FALSE", "L != TRUE", "L != FALSE")
+  range <- "in_range(x, 0, 1)"
+  atoms <- c(number(), number(), number(), category(), category(), logical(), logical(), range)
 
-  switch(
-    sample(5, 1),
-    atoms[1],
-    sprintf("if (%s) %s", atoms[1], atoms[2]),
-    sprintf("if (%s & %s) %s", atoms[1], atoms[2], atoms[3]),
-    sprintf("%s | %s", atoms[1], atoms[2]),
-    sprintf("%s | %s | %s", atoms[1], atoms[2], atoms[3])
-  )
+  sprintf_atoms(one_of(
+    "%s",
+    "if (%s) %s",
+    "if (%s & %s) %s",
+    "if (%s | %s) %s",
+    "if (%s) %s & %s",
+    "%s | %s",
+    "%s | %s | %s",
+    "%s & %s",
+    "!(%s) | %s",
+    "!(%s | %s)"
+  ))
 }
