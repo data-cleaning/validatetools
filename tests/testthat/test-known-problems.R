@@ -48,23 +48,3 @@ describe("known problems: wrong results", {
     })
   })
 })
-
-describe("known problems: errors", {
-  it("weight with an unknown name", {
-    known_problem("2.2", {
-      rules <- validator(r1 = x > 1, r2 = x < 0)
-      expect_error(detect_infeasible_rules(rules, weight = c(zz = 3)), "zz")
-    })
-  })
-  it("substitute a missing value", {
-    known_problem("2.2", {
-      expect_error(substitute_values(validator(x > 1), x = NA), "missing value for|`NA`")
-    })
-  })
-  it("values given in both ways", {
-    known_problem("2.2", {
-      rules_s <- substitute_values(validator(x > 1, y < z), list(x = 3), z = 9)
-      expect_true(".const_z" %in% names(rules_s))
-    })
-  })
-})

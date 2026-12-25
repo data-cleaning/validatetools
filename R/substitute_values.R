@@ -7,10 +7,12 @@
 #' @param .x `validator` object with rules
 #' @param .values (optional) named list with values for variables to substitute
 #' @param .add_constraints `logical`, should values be added as constraints to the resulting validator object?
-#' @param ... alternative way of supplying values for variables (see examples).
+#' @param ... alternative way of supplying values for variables (see examples),
+#' can be combined with `.values`.
 #' @export
-substitute_values <- function (.x, .values = list(...), ..., .add_constraints = TRUE){
+substitute_values <- function (.x, .values = list(), ..., .add_constraints = TRUE){
   .x <- check_validator(.x)
+  .values <- check_values(c(as.list(.values), list(...)))
   to_feasible_clauses(.x)
 
   if (length(.values) == 0){
@@ -50,6 +52,31 @@ substitute_values <- function (.x, .values = list(...), ..., .add_constraints = 
     res$rules <- c(res$rules, do.call(validate::validator, eq_)$rules)
   }
   res
+}
+
+# Checks the values to substitute: a named list with one value for each variable.
+check_values <- function(values){
+  if (length(values) == 0){
+    return(list())
+  }
+  if (is.null(names(values)) || any(names(values) == "")){
+    stop("Values should have the name of a variable, e.g. `list(x = 1)`.", call. = FALSE)
+  }
+  if (anyDuplicated(names(values))){
+    stop(
+      "There is more than one value for '", names(values)[anyDuplicated(names(values))], "'.",
+      call. = FALSE
+    )
+  }
+  is_ok <- vapply(values, function(v) is.atomic(v) && length(v) == 1 && !is.na(v), TRUE)
+  if (!all(is_ok)){
+    stop(
+      "Each variable needs one value, that is not `NA`. Check: ",
+      paste0("'", names(values)[!is_ok], "'", collapse = ", "), ".",
+      call. = FALSE
+    )
+  }
+  lapply(values, function(v) if (is.factor(v)) as.character(v) else unname(v))
 }
 
 # Evaluate (the parts of) an expression that do not contain variables. Returns `TRUE` or `FALSE` if the

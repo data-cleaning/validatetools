@@ -23,10 +23,9 @@ detect_boundary_num <- function(x, eps = 1e-8, ...){
 
 boundary_num <- function(mr, eps){
   variable <- get_variables_num(mr)
-  mr <- fix_cat_domain(mr)
   digits <- -log(eps, 10)
   bound <- function(sign){
-    vapply(variable, function(v) solve_boundary(mr, v, sign, unknown = -sign * Inf), 1)
+    vapply(variable, function(v) solve_boundary(mr, v, sign), 1)
   }
   data.frame(
     variable = variable,
@@ -36,15 +35,13 @@ boundary_num <- function(mr, eps){
   )
 }
 
-# Lowest (sign = 1) or highest (sign = -1) value of a variable. `unknown` is returned if the solver finds no
-# solution, for a numerical variable this means that there is no bound.
-solve_boundary <- function(mr, variable, sign, unknown){
-  lp <- translate_mip_lp(mr, objective = setNames(sign, variable))
-  if (solve(lp) %in% c(0,1,4,12)){ # TODO warn if failure...
-    lpSolveAPI::get.variables(lp)[match(variable, colnames(lp))]
-  } else {
-    unknown
+# Lowest (sign = 1) or highest (sign = -1) value of a variable, given that the rules are feasible.
+solve_boundary <- function(mr, variable, sign){
+  res <- solve_miprules(mr, objective = setNames(sign, variable))
+  if (res$outcome == "infeasible"){
+    stop("The solver found no boundary for `", variable, "`, but the rules are feasible.", call. = FALSE)
   }
+  if (res$outcome == "unbounded") -sign * Inf else res$values[[variable]]
 }
 
 
@@ -63,7 +60,7 @@ solve_boundary <- function(mr, variable, sign, unknown){
 #' @export
 detect_boundary_cat <- function(x, ..., as_df = FALSE){
   x <- check_validator(x)
-  bounds <- boundary_cat(clauses_to_miprules(to_clauses(x)))
+  bounds <- boundary_cat(clauses_to_miprules(to_feasible_clauses(x)))
   if (nrow(bounds) == 0){
     return(NULL)
   }
@@ -77,9 +74,9 @@ detect_boundary_cat <- function(x, ..., as_df = FALSE){
 
 boundary_cat <- function(mr){
   var_cat <- get_variables_cat(mr)
-  mr <- fix_cat_domain(mr)
-  bound <- function(sign, unknown){
-    vapply(var_cat$bin_variable, function(v) solve_boundary(mr, v, sign, unknown), 1, USE.NAMES = FALSE)
+  bound <- function(sign){
+    values <- vapply(var_cat$bin_variable, function(v) solve_boundary(mr, v, sign), 1, USE.NAMES = FALSE)
+    round(values)
   }
-  cbind(var_cat[-1], min = bound(1, 0), max = bound(-1, 1))
+  cbind(var_cat[-1], min = bound(1), max = bound(-1))
 }

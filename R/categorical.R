@@ -202,9 +202,7 @@ fix_cat_domain <- function(rules){
   domains <- split(categories, sub(paste0(INFIX_CAT_NAME, ".*$"), "", categories))
   domain_rules <- lapply(names(domains), function(variable){
     a <- setNames(rep(1, length(domains[[variable]])), domains[[variable]])
-    mip_rule(a, "<=", b = 1, rule = paste0(DOMAIN_PREFIX, variable), type = binary_type(a))
+    mip_rule(a, "<=", b = 1, rule = paste0(".domain.", variable), type = binary_type(a))
   })
   c(rules, domain_rules)
 }
-
-DOMAIN_PREFIX <- ".domain."

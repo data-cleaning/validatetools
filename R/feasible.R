@@ -89,6 +89,7 @@ make_feasible <- function(x, ..., verbose = interactive()){
 #' @return `character` with the names of the rules that are causing infeasibility.
 detect_infeasible_rules <- function(x, weight = numeric(), ..., verbose = interactive()){
   x <- check_validator(x)
+  check_weight(weight, names(x))
   clauses <- to_clauses(x)
   if (!is_infeasible_(clauses)){
     return(character())
@@ -96,7 +97,10 @@ detect_infeasible_rules <- function(x, weight = numeric(), ..., verbose = intera
 
   dropping <- find_infeasible_rules(clauses, weight)
   if (is.null(dropping)){
-    stop("No solution found to make system feasible.", call. = FALSE)
+    stop(
+      "The rule set can not be made feasible: the rules with an infinite weight contradict each other.",
+      call. = FALSE
+    )
   }
   if (isTRUE(verbose)){
     message("Found: \n", rules_to_text(x, dropping))
@@ -104,14 +108,33 @@ detect_infeasible_rules <- function(x, weight = numeric(), ..., verbose = intera
   dropping
 }
 
+check_weight <- function(weight, rule_names){
+  if (length(weight) == 0){
+    return(invisible())
+  }
+  if (!is.numeric(weight) || anyNA(weight) || any(weight < 0)){
+    stop("`weight` should have numbers of 0 or higher.", call. = FALSE)
+  }
+  if (is.null(names(weight))){
+    stop("`weight` needs the names of the rules, e.g. `c(", rule_names[1], " = 10)`.", call. = FALSE)
+  }
+  unknown <- setdiff(names(weight), rule_names)
+  if (length(unknown)){
+    stop(
+      "Unknown rule(s) in `weight`: ", paste0('"', unknown, '"', collapse = ", "), ".",
+      call. = FALSE
+    )
+  }
+}
+
 # Names of the rules that must be removed to make the rules feasible, such that their total weight is as low
 # as possible. Rules with weight `Inf` are kept. Returns NULL when that is not possible.
 #
 # Each rule is made soft: it may be violated, but then its variable `.delta_<rule>` is 1.
 find_infeasible_rules <- function(clauses, weight = numeric()){
-  mr <- split_equalities(fix_cat_domain(clauses_to_miprules(clauses)))
+  mr <- split_equalities(clauses_to_miprules(clauses))
   is_hard <- function(name){
-    startsWith(name, DOMAIN_PREFIX) || identical(unname(weight[name]), Inf)
+    identical(unname(weight[name]), Inf)
   }
 
   delta <- character()
@@ -131,18 +154,18 @@ find_infeasible_rules <- function(clauses, weight = numeric()){
   })
   delta <- unique(delta)
   objective <- setNames(rep(1, length(delta)), delta)
-  weight <- weight[is.finite(weight)]
+  # rules that are ignored have no `delta`
+  weight <- weight[is.finite(weight) & names(weight) %in% delta]
   objective[names(weight)] <- weight
   if (length(objective)){
     names(objective) <- paste0(".delta_", names(objective))
   }
 
-  lp <- translate_mip_lp(mr, objective = objective) #TODO figure out "eps" param
-  if (!(solve(lp) %in% c(0,1,4,12))){
+  res <- solve_miprules(mr, objective)
+  if (res$outcome == "infeasible"){
     return(NULL)
   }
-  values <- setNames(lpSolveAPI::get.variables(lp), colnames(lp))
-  delta[values[paste0(".delta_", delta)] > 0.5]
+  delta[res$values[paste0(".delta_", delta)] > 0.5]
 }
 
 # replace each linear equality with two inequalities, these can be made soft

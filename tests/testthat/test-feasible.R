@@ -76,3 +76,28 @@ test_that("detect_infeasible works on negated categorical rules", {
   res <- detect_infeasible_rules(rules)
   expect_equal(res, "r1")
 })
+
+describe("weight", {
+  rules <- validator(r1 = x > 1, r2 = x < 0, r3 = nchar(z) > 3)
+  infeasible_rules <- function(weight){
+    suppressWarnings(detect_infeasible_rules(rules, weight = weight, verbose = FALSE))
+  }
+  it("chooses the rule to keep", {
+    expect_equal(infeasible_rules(c(r1 = 9)), "r2")
+    expect_equal(infeasible_rules(c(r2 = Inf)), "r1")
+  })
+  it("can be given for a rule that is ignored", {
+    expect_equal(infeasible_rules(c(r3 = 5, r1 = 9)), "r2")
+  })
+  it("stops for an unknown rule", {
+    expect_error(infeasible_rules(c(zz = 3)), "zz")
+  })
+  it("needs names and valid numbers", {
+    expect_error(infeasible_rules(3), "needs the names")
+    expect_error(infeasible_rules(c(r1 = NA_real_)), "0 or higher")
+    expect_error(infeasible_rules(c(r1 = -1)), "0 or higher")
+  })
+  it("stops when rules that must be kept contradict each other", {
+    expect_error(infeasible_rules(c(r1 = Inf, r2 = Inf)), "can not be made feasible")
+  })
+})

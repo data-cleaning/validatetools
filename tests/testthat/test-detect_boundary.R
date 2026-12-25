@@ -59,3 +59,10 @@ test_that("detect cat boundary works for longer named variables", {
   expect_equal(as.list(cat_bounds[2,]), list(variable="job", value="no", min=0, max=0))
 })
 
+
+describe("detect_boundary_cat with infeasible rules", {
+  it("stops", {
+    rules <- validator(a %in% c("p", "q"), a == "r")
+    expect_error(detect_boundary_cat(rules), "infeasible")
+  })
+})

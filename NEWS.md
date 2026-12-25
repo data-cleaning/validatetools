@@ -22,6 +22,18 @@ e.g. `y <= 0` for the rules `if (x > 0) y > 0` and `y > 1`.
 
 * A clear error when none of the rules can be checked.
 
+* If the solver can not find out whether rules contradict each other, you now get an error. This was reported as
+"infeasible". The solver stops after 60 seconds for each problem it has to solve, this can be changed with
+`options(validatetools.timeout = 600)`.
+
+* `detect_boundary_cat()` gives an error for an infeasible rule set, just like `detect_boundary_num()`.
+
+* `detect_infeasible_rules()` and `make_feasible()` check the names and values of `weight`. A misspelled rule name
+was ignored or gave an unclear error.
+
+* `substitute_values()` and `simplify_rules()` give an error for missing values, and use both `.values` and `...`
+when both are given.
+
 # validatetools 0.6.2
 
 * `simplify_conditional()` and `simplify_rules()` could return a rule set that accepts other data than the

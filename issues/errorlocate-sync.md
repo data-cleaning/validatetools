@@ -12,8 +12,14 @@ version 1.5.0.9000 (commit `ae8ffec`, 2026-12-25). The differences are marked in
 | `R/linear.R` | no logarithms, `is_constant()` |
 | `R/mip_rule.R` | extra: `get_mr_expression()` and `get_mr_weights()` |
 | `R/soft-rule.R` | no `expect_values()` |
+| `R/mip_problem.R` | negative costs, no SOS constraints and no observed values; tolerance of `is_valid_solution()` |
+| `R/solver.R` | "unbounded" is a separate outcome; `solve_miprules()` with the time limit and error messages; internal |
+| `R/solver_lpsolve.R` | solver settings; one alternative setting is tried after a numerical problem |
 
-Not shared: `R/clauses.R`, `R/utils.R` and `R/mip_lpsolve.R`.
+Not shared: `R/clauses.R` and `R/utils.R`.
+
+There is no HiGHS solver yet. It can be added with a file `R/solver_highs.R` that has the methods `solve_mip()` and
+`alternative_solver()`, see the comments in `R/solver.R`.
 
 ## Why we differ
 

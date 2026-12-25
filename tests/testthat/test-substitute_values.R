@@ -113,3 +113,17 @@ test_that('Sander issue 12',{
   expect_equal(length(exprs_s), 1)
   expect_equal(exprs_s$r2, quote(if (x < -500) x <= 100))
 })
+
+describe("values to substitute", {
+  rules <- validator(x > 1, y < z)
+  it("can be given in both ways", {
+    expect_true(all(c(".const_x", ".const_z") %in% names(substitute_values(rules, list(x = 3), z = 9))))
+    expect_true(".const_z" %in% names(simplify_rules(rules, list(x = 3), z = 9)))
+  })
+  it("should be one value for each variable", {
+    expect_error(substitute_values(rules, x = NA), "not `NA`")
+    expect_error(substitute_values(rules, x = 1:2), "one value")
+    expect_error(substitute_values(rules, list(x = 3), x = 4), "more than one value")
+    expect_error(substitute_values(rules, list(3)), "name of a variable")
+  })
+})

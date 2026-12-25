@@ -4,7 +4,7 @@
 \alias{simplify_rules}
 \title{Simplify a rule set}
 \usage{
-simplify_rules(.x, .values = list(...), ...)
+simplify_rules(.x, .values = list(), ...)
 }
 \arguments{
 \item{.x}{\code{\link[validate:validator]{validate::validator()}} object with the rules to be simplified.}

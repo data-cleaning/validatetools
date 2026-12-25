@@ -75,7 +75,7 @@ to_miprules <- function(x, ...){
   clauses_to_miprules(to_clauses(check_validator(x)))
 }
 
-to_lp <- function(x, objective = NULL, eps = 0.001){
+to_lp <- function(x, objective = NULL, eps = STRICT_EPS){
   translate_mip_lp(rules = fix_cat_domain(to_miprules(x)), objective = objective, eps = eps)
 }
 
@@ -84,11 +84,7 @@ is_infeasible_ <- function(clauses){
   if (length(mr) == 0){
     return(FALSE) # no constraints
   }
-  lp <- translate_mip_lp(fix_cat_domain(mr))
-  lpSolveAPI::lp.control(lp, break.at.first = TRUE)
-  # any of the following means that there is a solution found by lpSolveAPI:
-  # TODO generate errors if the lpSolveAPI gives other return values...
-  !(solve(lp) %in% c(0,1,4,12))
+  solve_miprules(mr)$outcome == "infeasible"
 }
 
 # The negation of a clause: `!(A | B)` equals `!A & !B`, so a rule for each atom
