@@ -3,6 +3,9 @@
 #' Substitute values / fill in a value for one ore more variables, thereby 
 #' simplifying the rule set.
 #' Rules that evaluate to TRUE because of the substitution are removed.
+#' @section Metadata:
+#' Rules keep their name, label and other metadata. A rule that is changed has origin "validatetools", and
+#' the original rule is added to its description.
 #' @example ./examples/substitute_values.R
 #' @param .x `validator` object with rules
 #' @param .values (optional) named list with values for variables to substitute
@@ -49,7 +52,12 @@ substitute_values <- function (.x, .values = list(), ..., .add_constraints = TRU
       substitute(v == value, list(v=as.symbol(v), value=.values[[v]]))
     })
     names(eq_) <- paste0(".const_", names(.values))
-    res$rules <- c(res$rules, do.call(validate::validator, eq_)$rules)
+    constants <- lapply(do.call(validate::validator, eq_)$rules, function(rule){
+      rule@origin <- ORIGIN
+      rule@description <- "Value that is substituted in the other rules by validatetools"
+      rule
+    })
+    res$rules <- c(res$rules, constants)
   }
   res
 }

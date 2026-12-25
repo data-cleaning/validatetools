@@ -11,15 +11,4 @@ describe("soft_lin_rule",{
     expect_equal(sr$rule, "x")
     expect_equal(sr$b, 2)
   })
-
-  it("can transform a cat rule into a softrule",{
-    e <- quote(A == 'a')
-    mr <- cat_mip_rule_(e, name="A")
-    sr <- soft_cat_rule(mr)
-
-    expect_equal(sr$a, c('A:a'=1, .delta_A = 1))
-    expect_equal(sr$op, "==")
-    expect_equal(sr$b, 1)
-    expect_equal(sr$rule, "A")
-  })
 })

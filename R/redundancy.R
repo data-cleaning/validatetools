@@ -15,7 +15,8 @@
 detect_redundancy <- function(x, ..., verbose=interactive()){
   x <- check_validator(x)
   clauses <- to_feasible_clauses(x)
-  ret <- vapply(seq_along(clauses), function(i) is_redundant(clauses, i), TRUE)
+  translated <- translate_clauses(clauses)
+  ret <- vapply(seq_along(clauses), function(i) is_redundant(clauses[[i]], translated[-i]), TRUE)
   names(ret) <- names(clauses)
 
   if (isTRUE(verbose) && any(ret)){
@@ -41,11 +42,10 @@ remove_redundancy <- function(x, ..., verbose = interactive()){
   clauses <- to_feasible_clauses(x)
 
   is_removed <- logical(length(x))
+  translated <- translate_clauses(clauses)
   for (i in rev(seq_along(clauses))){  # remove later rules before older rules
-    if (is_redundant(clauses, i)){
-      is_removed[i] <- TRUE
-      clauses[i] <- list(list())
-    }
+    is_other <- !is_removed & seq_along(clauses) != i
+    is_removed[i] <- is_redundant(clauses[[i]], translated[is_other])
   }
   if (any(is_removed) && isTRUE(verbose)){
     message("Removed redundant rule(s):\n", rules_to_text(x, rev(names(x)[is_removed])))
@@ -53,8 +53,12 @@ remove_redundancy <- function(x, ..., verbose = interactive()){
   select_rules(x, !is_removed)
 }
 
-# Is rule i implied by the other rules? This is the case when each of its clauses is.
-is_redundant <- function(clauses, i){
-  length(clauses[[i]]) > 0 &&
-    all(vapply(clauses[[i]], is_implied_clause, TRUE, clauses = clauses[-i]))
+# Is a rule implied by the other rules? This is the case when each of its clauses is.
+is_redundant <- function(rule, others){
+  for (clause in rule){
+    if (!is_implied_clause(clause, others)){
+      return(FALSE)
+    }
+  }
+  length(rule) > 0
 }

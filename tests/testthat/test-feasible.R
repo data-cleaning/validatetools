@@ -56,6 +56,8 @@ test_that("detect_infeasible_rules with equality constraint works",{
                     , r3 = y > 1
                     )
   res <- detect_infeasible_rules(rules, weight = c(r1=Inf))
+  expect_equal(res, "r2") # r2 and r3 are equally good, the first is chosen
+  res <- detect_infeasible_rules(rules, weight = c(r1=Inf, r2=2))
   expect_equal(res, "r3")
 })
 
@@ -99,5 +101,19 @@ describe("weight", {
   })
   it("stops when rules that must be kept contradict each other", {
     expect_error(infeasible_rules(c(r1 = Inf, r2 = Inf)), "can not be made feasible")
+  })
+})
+
+describe("find_infeasible_rules", {
+  it("removes as few rules as possible", {
+    # r3 contradicts both r1 and r2
+    rules <- validator(r1 = x > 1, r2 = y > 1, r3 = x < 0 & y < 0)
+    expect_equal(detect_infeasible_rules(rules, verbose = FALSE), "r3")
+    expect_equal(detect_infeasible_rules(rules, weight = c(r3 = 3), verbose = FALSE), c("r1", "r2"))
+  })
+  it("does not remove a rule with weight 0 when it is not needed", {
+    rules <- validator(r1 = x > 1, r2 = x < 0, r3 = y > 1, r4 = z > 1)
+    res <- detect_infeasible_rules(rules, weight = c(r2 = 0, r3 = 0), verbose = FALSE)
+    expect_equal(res, "r2")
   })
 })

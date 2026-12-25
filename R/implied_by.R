@@ -24,7 +24,7 @@ is_implied_by <- function(x, rule_name, ..., verbose = interactive()){
   }
 
   clauses <- to_clauses(x)
-  others <- clauses[!names(clauses) %in% rule_name]
+  others <- translate_clauses(clauses[!names(clauses) %in% rule_name])
 
   # a rule is implied when all its clauses are
   implied_by <- lapply(clauses[rule_name], function(rule){

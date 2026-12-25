@@ -20,18 +20,21 @@ LP_OUTCOME <- c(
   "13" = "infeasible"  # no feasible branch and bound found
 )
 
-# These settings had no errors in a comparison of 60,000 random problems with brute force.
+# These settings had no errors in a comparison of random rules with brute force.
 #
 # DIFFERS from errorlocate:
 # - no presolve: with `presolve = "rows"` lpSolve sometimes reports a wrong status or does not stop at all
+# - `bb.rule`: the order in which binary variables are chosen. With the default some checks of a rule set with 100
+#   rules take more than a second, with this rule a few milliseconds
 # - the default `epsd` (1e-9): with 1e-12 it sometimes finds a solution that is not valid
 #
-# With smaller values for `epsint` and `epspivot`, such as 1e-15, it misses solutions.
+# With very small values for `epsint` and `epspivot`, such as 1e-15, it misses solutions.
 solver_lpsolve <- function(...){
   defaults <- list(
     presolve = "none",
     epsint   = 1e-11,
-    epspivot = 1e-9
+    epspivot = 1e-9,
+    bb.rule  = "pseudononint"
   )
   new_solver("lpsolve", utils::modifyList(defaults, list(...)))
 }
@@ -60,7 +63,7 @@ solve_mip.solver_lpsolve <- function(solver, problem, timeout = Inf){
 LP_INFINITE <- 1e15
 
 # Settings to try, in this order, after a numerical failure (status 5). These solved all failures in a test with
-# random rules. They are not used from the start: with a larger `epsint` more solutions are not valid.
+# random rules.
 #
 # DIFFERS from errorlocate
 LP_ALTERNATIVES <- list(

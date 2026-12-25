@@ -59,7 +59,7 @@ mip_result <- function(problem, outcome, status, values = NULL, model = NULL){
 # `objective` any solution is good enough.
 #
 # DIFFERS from errorlocate, which uses one big M and one margin for strict inequalities. The solver sees a
-# binary variable below about 1e-11 as 0, so in a constraint with big M it can not see differences that are
+# binary variable below 1e-11 (`epsint`) as 0, so in a constraint with big M it can not see differences that are
 # smaller than about `1e-11 * M`. With a large M small differences are lost, with a small M large values are.
 # So the problem is solved with both:
 SOLVER_PASSES <- list(
@@ -145,7 +145,8 @@ without_cost <- function(problem){
 }
 
 # Solve a problem, stops if the solver has no answer.
-solve_or_stop <- function(problem, any_solution = all(problem$cost == 0)){
+solve_or_stop <- function(problem){
+  any_solution <- all(problem$cost == 0)
   if (nrow(problem$A) == 0){ # no constraints
     outcome <- if (all(problem$cost == 0)) "optimal" else "unbounded"
     return(mip_result(problem, outcome, status = 0, values = numeric(ncol(problem$A))))

@@ -16,13 +16,20 @@ check_validator <- function(x){
 
 # The expressions of the rules, as written by the user
 to_exprs <- function(x, ...){
-  x$exprs(
+  exprs <- x$exprs(
     lin_eq_eps    = 0,
     lin_ineq_eps  = 0,
     replace_in    = FALSE,
     vectorize     = FALSE,
     expand_groups = FALSE
   )
+  lapply(exprs, drop_reference)
+}
+
+# `validate` adds the number of the rule to an expression, then it is not identical to that of the rule itself
+drop_reference <- function(e){
+  attr(e, "reference") <- NULL
+  e
 }
 
 # The expressions of the rules in which assignments (`:=`) are filled in and variable groups are expanded.
@@ -40,10 +47,7 @@ expand_exprs <- function(x){
     expand_groups      = TRUE
   )
   rule_nr <- vapply(exprs, function(e) as.integer(attr(e, "reference"))[1], 1L)
-  exprs <- lapply(exprs, function(e){
-    attr(e, "reference") <- NULL
-    e
-  })
+  exprs <- lapply(exprs, drop_reference)
   attr(exprs, "rule_nr") <- unname(rule_nr)
   exprs
 }
@@ -57,15 +61,36 @@ select_rules <- function(x, i = seq_along(x)){
 }
 
 # Copy of `x` with new expressions: `exprs[[i]]` replaces the expression of rule `rule_nr[i]`. Rules that
-# are not in `rule_nr` are removed. The rules keep their metadata.
+# are not in `rule_nr` are removed. Rules that are not changed keep all their metadata.
 replace_exprs <- function(x, exprs, rule_nr = seq_along(x)){
   res <- select_rules(x)
   res$rules <- Map(function(nr, e){
     rule <- x$rules[[nr]]
-    rule@expr <- e
-    rule
+    if (identical(rule@expr, e)) rule else change_rule(rule, e)
   }, rule_nr, unname(exprs))
   res
+}
+
+# The value of `origin` for rules that are changed or created by this package
+ORIGIN <- "validatetools"
+
+# Give a rule a new expression, and add the original to the description. Label and other metadata are kept.
+change_rule <- function(rule, expr){
+  if (!identical(rule@origin, ORIGIN)){ # otherwise it already has the original
+    rule@description <- add_description(
+      rule@description,
+      paste0("Simplified by validatetools, original rule: ", deparse_all(rule@expr))
+    )
+    rule@origin <- ORIGIN
+  }
+  rule@expr <- expr
+  rule@created <- Sys.time()
+  rule
+}
+
+add_description <- function(description, text){
+  has_text <- length(description) == 1 && !is.na(description) && nzchar(description)
+  if (has_text) paste0(description, "\n", text) else text
 }
 
 # numerical variables in a list of mip rules

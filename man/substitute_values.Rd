@@ -21,6 +21,12 @@ Substitute values / fill in a value for one ore more variables, thereby
 simplifying the rule set.
 Rules that evaluate to TRUE because of the substitution are removed.
 }
+\section{Metadata}{
+
+Rules keep their name, label and other metadata. A rule that is changed has origin "validatetools", and
+the original rule is added to its description.
+}
+
 \examples{
 library(validate)
 rules <- validator( rule1 = z > 1

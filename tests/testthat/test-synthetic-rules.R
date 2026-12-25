@@ -36,4 +36,16 @@ describe("business rules", {
     expect_false(is_infeasible(rules, verbose = FALSE))
     expect_true(is_infeasible(rules + validator(total_1 < total_13), verbose = FALSE))
   })
+  it("can be simplified within the time limit", {
+    skip_on_cran()
+    # one check took more than 60 seconds. This is not a test of the speed: the limit is per problem
+    old <- options(validatetools.timeout = 10)
+    on.exit(options(old))
+    rules <- business_rules()
+    # total_i >= 0 follows from the parts
+    expect_equal(names(which(detect_redundancy(rules, verbose = FALSE))), paste0("r", 14:26))
+    expect_equal(is_implied_by(rules, "r14", verbose = FALSE)[1:3], c("r1", "r2", "r3"))
+    expect_null(detect_contradicting_if_rules(rules, verbose = FALSE))
+    expect_length(simplify_conditional(rules), 103)
+  })
 })

@@ -2,6 +2,7 @@
 #' 
 #' Conditional rules (if-rules) may be constrained by the others rules in a validation rule set.
 #' This procedure tries to simplify conditional statements.
+#' @inheritSection substitute_values Metadata
 #' @references TODO non-constraining, non-relaxing
 #' @example ./examples/simplify_conditional.R
 #' @export
@@ -14,12 +15,20 @@ simplify_conditional <- function(x, ...){
   exprs <- to_exprs(x)
 
   is_cond <- is_conditional(x) | is_categorical(x)
+  translated <- translate_clauses(clauses)
+  # the other rules are checked with the new version of this rule
+  update_clause <- function(i, k, clause){
+    if (length(clause) < length(clauses[[i]][[k]])){
+      clauses[[i]][[k]] <<- clause
+      translated[i] <<- translate_clauses(clauses[i])
+    }
+  }
   for (i in which(is_cond)){
     original <- clauses[[i]]
     for (k in seq_along(original)){
-      clauses[[i]][[k]] <- simplify_repeated(clauses[[i]][[k]])
-      clauses[[i]][[k]] <- simplify_non_constraining(clauses[[i]][[k]], clauses)
-      clauses[[i]][[k]] <- simplify_non_relaxing(clauses[[i]][[k]], clauses)
+      update_clause(i, k, simplify_repeated(clauses[[i]][[k]]))
+      update_clause(i, k, simplify_non_constraining(clauses[[i]][[k]], translated))
+      update_clause(i, k, simplify_non_relaxing(clauses[[i]][[k]], translated))
     }
     # rules that can not be simplified keep their original form
     if (!identical(lengths(clauses[[i]]), lengths(original))){

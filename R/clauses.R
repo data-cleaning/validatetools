@@ -57,17 +57,28 @@ to_feasible_clauses <- function(x){
   clauses
 }
 
+# Translate the clauses of each rule into mip rules, the result has the same names as `clauses`. It can be used
+# instead of the clauses in all functions that check rules. Checking many combinations of the same rules is
+# then faster: most of the time was spent on translating.
+translate_clauses <- function(clauses){
+  is_done <- vapply(clauses, inherits, TRUE, what = "mip_rules")
+  clauses[!is_done] <- Map(translate_rule, clauses[!is_done], names(clauses)[!is_done])
+  clauses
+}
+
+translate_rule <- function(clauses, name){
+  mip_rules <- list()
+  n_lin <- 0L
+  for (d in clauses){
+    mip_rules <- c(mip_rules, dnf_to_mip_rule(d, name = name, lin_offset = n_lin))
+    n_lin <- n_lin + sum(vapply(d, is_lin_, TRUE))
+  }
+  structure(lapply(mip_rules, rewrite_mip_rule), class = "mip_rules")
+}
+
+# One list with the mip rules of all rules
 clauses_to_miprules <- function(clauses){
-  mr <- lapply(names(clauses), function(name){
-    mip_rules <- list()
-    n_lin <- 0L
-    for (d in clauses[[name]]){
-      mip_rules <- c(mip_rules, dnf_to_mip_rule(d, name = name, lin_offset = n_lin))
-      n_lin <- n_lin + sum(vapply(d, is_lin_, TRUE))
-    }
-    lapply(mip_rules, rewrite_mip_rule)
-  })
-  unlist(mr, recursive = FALSE)
+  unlist(lapply(unname(translate_clauses(clauses)), unclass), recursive = FALSE)
 }
 
 # Translates the validator rules into mip rules

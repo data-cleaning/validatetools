@@ -57,14 +57,15 @@ detect_if_clauses <- function(x, ...){
 
   exprs <- expand_exprs(x)
   is_used <- lengths(clauses)[attr(exprs, "rule_nr")] > 0
+  translated <- translate_clauses(clauses)
   conditions <- lapply(unname(exprs[is_used]), if_condition)
   conditions <- conditions[!vapply(conditions, is.null, TRUE)]
 
   l <- list()
   for (cond in conditions){
     test <- list(.condition = as_dnfs(cond))
-    if (is_infeasible_(c(clauses, test))){
-      l[[deparse_all(cond)]] <- contradicted_by(c(clauses, test), ".condition")
+    if (is_infeasible_(c(translated, test))){
+      l[[deparse_all(cond)]] <- contradicted_by(c(translated, test), ".condition")
     }
   }
   l

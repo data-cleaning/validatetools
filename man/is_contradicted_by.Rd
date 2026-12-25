@@ -23,8 +23,8 @@ of the rules should stay and which should go?
 \details{
 The result has the rules that are part of a minimal conflict: a group of rules, including \code{rule_name}, that
 contradict each other, but do not when one of them is left out. Contradictions between other rules
-are not reported. When a rule set has several overlapping contradictions, a conflicting rule can be missed: solve
-the contradictions that were found and check again.
+are not reported. For a large rule set with many overlapping contradictions the result can be incomplete: solve the
+contradictions that were found and check again.
 }
 \examples{
 rules <- validator( x > 0)

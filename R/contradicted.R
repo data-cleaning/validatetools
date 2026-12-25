@@ -5,8 +5,8 @@
 #'
 #' The result has the rules that are part of a minimal conflict: a group of rules, including `rule_name`, that
 #' contradict each other, but do not when one of them is left out. Contradictions between other rules
-#' are not reported. When a rule set has several overlapping contradictions, a conflicting rule can be missed: solve
-#' the contradictions that were found and check again.
+#' are not reported. For a large rule set with many overlapping contradictions the result can be incomplete: solve the
+#' contradictions that were found and check again.
 #' @export
 #' @example ./examples/feasible.R
 #' @param x [validate::validator()] object with rules.
@@ -32,49 +32,54 @@ is_contradicted_by <- function(x, rule_name, verbose = interactive()){
   res
 }
 
+# The number of times that `contradicted_by()` looks for a conflict. Large rule sets with many overlapping
+# conflicts have more, then the result can be incomplete.
+MAX_CONFLICTS <- 100
+
 # Find the rules that contradict the rules `rule_name`: all rules that are part of a minimal conflict with these
 # rules, in the order of the rule set.
 #
-# Keep the rules `rule_name`, and remove other rules until there is no contradiction. Each removed rule is
-# part of a conflict. Removed rules get a large weight, so a next round finds other conflicts.
+# After a conflict is found one of its rules is removed to find the next one. Different rules can lead to different
+# conflicts, so each of them is tried: this is the "hitting set tree" of Reiter (1987). It uses conflicts that
+# are already known, so most steps do not need the solver.
 contradicted_by <- function(clauses, rule_name){
-  weight <- setNames(rep(Inf, length(rule_name)), rule_name)
-  res <- character()
-  repeat {
-    removed <- find_infeasible_rules(clauses, weight)
-    if (length(removed) == 0 || any(removed %in% names(weight))){
-      break
-    }
-    kept <- setdiff(names(clauses), c(rule_name, removed))
-    for (rule in setdiff(removed, res)){
-      res <- c(res, find_conflict(clauses, rule_name, rule, kept))
-    }
-    weight[removed] <- length(clauses)
-  }
-  if (length(res) == 0 && length(weight) > length(rule_name)){
-    # all rules of a conflict were removed, because they also have a conflict with other rules
-    res <- find_conflict(clauses, rule_name, character(), setdiff(names(clauses), rule_name))
-  }
-  intersect(names(clauses), res)
-}
-
-# A minimal conflict of `rule_name` and `rule` with some of the rules `kept`. Returns the names of `rule` and
-# these other rules, or nothing if `rule` is only part of a conflict that has nothing to do with
-# `rule_name`. In rare cases it misses a conflict, when it overlaps with several other conflicts.
-find_conflict <- function(clauses, rule_name, rule, kept){
+  clauses <- translate_clauses(clauses)
   is_conflict <- function(nms) is_infeasible_(clauses[nms])
-  while (is_conflict(c(rule_name, rule, kept))){
-    others <- minimal_conflict(is_conflict, c(rule_name, rule), kept)
-    if (!is_conflict(c(rule, others))){
-      return(c(rule, others))
-    }
-    if (length(others) == 0){
-      break # `rule_name` or `rule` contradicts itself
-    }
-    # a conflict without `rule_name`: break it, and look for another one
-    kept <- setdiff(kept, others[1])
+  if (is_conflict(rule_name)){
+    return(character())
   }
-  character()
+
+  others <- setdiff(names(clauses), rule_name)
+  res <- character()
+  conflicts <- list()
+  n_search <- 0
+  done <- character()
+  todo <- list(character()) # sets of rules to remove
+  while (length(todo) && n_search < MAX_CONFLICTS && length(done) < 10 * MAX_CONFLICTS){
+    removed <- todo[[length(todo)]]
+    todo <- todo[-length(todo)]
+    key <- paste(match(removed, others), collapse = ",")
+    if (key %in% done){
+      next
+    }
+    done <- c(done, key)
+
+    conflict <- Find(function(rules) !any(rules %in% removed), conflicts)
+    if (is.null(conflict)){
+      n_search <- n_search + 1
+      kept <- setdiff(others, removed)
+      if (!is_conflict(c(rule_name, kept))){
+        next
+      }
+      conflict <- minimal_conflict(is_conflict, rule_name, kept)
+      conflicts <- c(conflicts, list(conflict))
+      if (!is_conflict(conflict)){ # otherwise it has nothing to do with `rule_name`
+        res <- c(res, conflict)
+      }
+    }
+    todo <- c(todo, lapply(rev(conflict), function(rule) others[others %in% c(removed, rule)]))
+  }
+  intersect(others, res)
 }
 
 # The smallest part of `candidates` that is needed for a conflict with `background`: none of them can be

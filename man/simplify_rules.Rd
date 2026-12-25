@@ -28,6 +28,12 @@ For more control, these methods can be called separately.
 Note that it is wise to call \code{\link[=detect_contradicting_if_rules]{detect_contradicting_if_rules()}}
 before calling this function.
 }
+\section{Metadata}{
+
+Rules keep their name, label and other metadata. A rule that is changed has origin "validatetools", and
+the original rule is added to its description.
+}
+
 \examples{
 rules <- validator( x > 0
                   , if (x > 0) y == 1

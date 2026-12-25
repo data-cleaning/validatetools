@@ -90,19 +90,15 @@ make_feasible <- function(x, ..., verbose = interactive()){
 detect_infeasible_rules <- function(x, weight = numeric(), ..., verbose = interactive()){
   x <- check_validator(x)
   check_weight(weight, names(x))
-  clauses <- to_clauses(x)
-  if (!is_infeasible_(clauses)){
-    return(character())
-  }
 
-  dropping <- find_infeasible_rules(clauses, weight)
+  dropping <- find_infeasible_rules(to_clauses(x), weight)
   if (is.null(dropping)){
     stop(
       "The rule set can not be made feasible: the rules with an infinite weight contradict each other.",
       call. = FALSE
     )
   }
-  if (isTRUE(verbose)){
+  if (isTRUE(verbose) && length(dropping)){
     message("Found: \n", rules_to_text(x, dropping))
   }
   dropping
@@ -130,57 +126,53 @@ check_weight <- function(weight, rule_names){
 # Names of the rules that must be removed to make the rules feasible, such that their total weight is as low
 # as possible. Rules with weight `Inf` are kept. Returns NULL when that is not possible.
 #
-# Each rule is made soft: it may be violated, but then its variable `.delta_<rule>` is 1.
+# At least one rule of each conflict must be removed. So collect minimal conflicts, and remove the cheapest
+# rules that are part of all of them. If the other rules still have a conflict: add it, and choose again.
+# The result is optimal, because no choice can skip a conflict.
+#
+# This is much faster than one large problem in which each rule can be switched off, as in errorlocate. That
+# needs a big M for all rules.
 find_infeasible_rules <- function(clauses, weight = numeric()){
-  mr <- split_equalities(clauses_to_miprules(clauses))
-  is_hard <- function(name){
-    identical(unname(weight[name]), Inf)
-  }
+  clauses <- translate_clauses(clauses[lengths(clauses) > 0])
+  is_conflict <- function(nms) is_infeasible_(clauses[nms])
 
-  delta <- character()
-  mr <- lapply(mr, function(r){
-    if (is_hard(r$rule)){
-      return(r)
-    }
-    if (all(r$type == "double")){
-      r <- soft_lin_rule(r)
-    } else if (all(r$type == "binary")){
-      r <- soft_cat_rule(r)
-    } else {
-      return(r) # `<rule>._lin<i>`: the linear part of a conditional rule, switched by the rule itself
-    }
-    delta <<- c(delta, r$rule)
-    r
-  })
-  delta <- unique(delta)
-  objective <- setNames(rep(1, length(delta)), delta)
-  # rules that are ignored have no `delta`
-  weight <- weight[is.finite(weight) & names(weight) %in% delta]
-  objective[names(weight)] <- weight
-  if (length(objective)){
-    names(objective) <- paste0(".delta_", names(objective))
-  }
-
-  res <- solve_miprules(mr, objective)
-  if (res$outcome == "infeasible"){
+  is_hard <- names(clauses) %in% names(weight)[weight == Inf]
+  hard <- names(clauses)[is_hard]
+  if (is_conflict(hard)){
     return(NULL)
   }
-  delta[res$values[paste0(".delta_", delta)] > 0.5]
+  cost <- setNames(rep(1, sum(!is_hard)), names(clauses)[!is_hard])
+  known <- intersect(names(weight), names(cost))
+  cost[known] <- weight[known]
+
+  conflicts <- list()
+  removed <- character()
+  repeat {
+    kept <- setdiff(names(cost), removed)
+    if (!is_conflict(c(hard, kept))){
+      return(removed)
+    }
+    # look for several conflicts at once: these have no rules in common
+    while (is_conflict(c(hard, kept))){
+      conflict <- minimal_conflict(is_conflict, hard, kept)
+      conflicts <- c(conflicts, list(conflict))
+      kept <- setdiff(kept, conflict)
+    }
+    removed <- cheapest_rules(conflicts, cost)
+  }
 }
 
-# Replace each equality with two inequalities, these can be made soft. This is also needed for categories: a soft
-# version of `A:a == 0` with one delta, `A:a - delta == 0`, does not switch the rule off, but requires `A:a = 1`.
-split_equalities <- function(mr){
-  is_equality <- vapply(mr, function(m) m$op == "==", TRUE)
-  lower <- lapply(mr[is_equality], function(m){
-    m$op <- "<="
-    m$a <- -m$a
-    m$b <- -m$b
-    m
+# The cheapest set of rules that has at least one rule of each conflict: minimize `sum(cost * z)`, with
+# `sum(z) >= 1` for the rules in each conflict. For equal costs the first rule is chosen.
+cheapest_rules <- function(conflicts, cost){
+  rules <- unique(unlist(conflicts))
+  mr <- lapply(conflicts, function(conflict){
+    z <- setNames(rep(-1, length(conflict)), paste0(".delta_", conflict))
+    mip_rule(z, "<=", -1, rule = "conflict", type = binary_type(z))
   })
-  mr[is_equality] <- lapply(mr[is_equality], function(m){
-    m$op <- "<="
-    m
-  })
-  c(mr, lower)
+  # a rule with weight 0 is also only removed when it is needed
+  cost <- pmax(cost, 1e-6 * max(cost)) * (1 + 1e-6 * seq_along(cost) / length(cost))
+  objective <- setNames(cost[rules], paste0(".delta_", rules))
+  z <- solve_miprules(mr, objective)$values[names(objective)]
+  names(cost)[names(cost) %in% rules[z > 0.5]]
 }

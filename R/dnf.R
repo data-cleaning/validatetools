@@ -8,8 +8,10 @@ op <- function(e){
 
 node <- op
 
+# DIFFERS from errorlocate: `deparse()` is slow, and not needed for a symbol
 op_to_s <- function(e){
-  deparse(op(e))
+  e <- op(e)
+  if (is.symbol(e)) as.character(e) else deparse(e)
 }
 
 left <- function(e){
