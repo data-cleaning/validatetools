@@ -1,12 +1,12 @@
 #' Find out which rules are conflicting 
 #' 
-#' Find out for a contradicting rule which rules are conflicting. This helps in determining and assessing conflicts in rule sets. Which
-#' of the rules should stay and which should go? 
+#' Find out for a contradicting rule which rules are conflicting. This helps in determining and
+#' assessing conflicts in rule sets. Which of the rules should stay and which should go?
 #'
-#' The result has the rules that are part of a minimal conflict: a group of rules, including `rule_name`, that
-#' contradict each other, but do not when one of them is left out. Contradictions between other rules
-#' are not reported. For a large rule set with many overlapping contradictions the result can be incomplete: solve the
-#' contradictions that were found and check again.
+#' The result has the rules that are part of a minimal conflict: a group of rules, including
+#' `rule_name`, that contradict each other, but do not when one of them is left out. Contradictions
+#' between other rules are not reported. For a large rule set with many overlapping contradictions
+#' the result can be incomplete: solve the contradictions that were found and check again.
 #' @export
 #' @example ./examples/feasible.R
 #' @param x [validate::validator()] object with rules.
@@ -32,16 +32,16 @@ is_contradicted_by <- function(x, rule_name, verbose = interactive()){
   res
 }
 
-# The number of times that `contradicted_by()` looks for a conflict. Large rule sets with many overlapping
-# conflicts have more, then the result can be incomplete.
+# The number of times that `contradicted_by()` looks for a conflict. Large rule sets with many
+# overlapping conflicts have more, then the result can be incomplete.
 MAX_CONFLICTS <- 100
 
-# Find the rules that contradict the rules `rule_name`: all rules that are part of a minimal conflict with these
-# rules, in the order of the rule set.
+# Find the rules that contradict the rules `rule_name`: all rules that are part of a minimal
+# conflict with these rules, in the order of the rule set.
 #
-# After a conflict is found one of its rules is removed to find the next one. Different rules can lead to different
-# conflicts, so each of them is tried: this is the "hitting set tree" of Reiter (1987). It uses conflicts that
-# are already known, so most steps do not need the solver.
+# After a conflict is found one of its rules is removed to find the next one. Different rules can
+# lead to different conflicts, so each of them is tried: this is the "hitting set tree" of Reiter
+# (1987). It uses conflicts that are already known, so most steps do not need the solver.
 contradicted_by <- function(clauses, rule_name){
   clauses <- translate_clauses(clauses)
   is_conflict <- function(nms) is_infeasible_(clauses[nms])
@@ -82,11 +82,11 @@ contradicted_by <- function(clauses, rule_name){
   intersect(others, res)
 }
 
-# The smallest part of `candidates` that is needed for a conflict with `background`: none of them can be
-# left out. `background` and all `candidates` together must be a conflict.
+# The smallest part of `candidates` that is needed for a conflict with `background`: none of them
+# can be left out. `background` and all `candidates` together must be a conflict.
 #
-# This is the QuickXplain algorithm (Junker, 2004): by splitting the candidates in two halves it does not need
-# to check each rule separately.
+# This is the QuickXplain algorithm (Junker, 2004): by splitting the candidates in two halves it
+# does not need to check each rule separately.
 minimal_conflict <- function(is_conflict, background, candidates){
   if (length(candidates) == 0 || is_conflict(background)){
     return(candidates[0])

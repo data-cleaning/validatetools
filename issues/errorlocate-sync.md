@@ -10,7 +10,7 @@ version 1.5.0.9000 (commit `ae8ffec`, 2026-12-25). The differences are marked in
 | `R/categorical.R` | logicals (`A != FALSE`, both values), repeated categories, `fix_cat_domain()` |
 | `R/conditional.R` | documentation only |
 | `R/linear.R` | no logarithms, `is_constant()` |
-| `R/mip_rule.R` | extra: `get_mr_expression()` and `get_mr_weights()` |
+| `R/mip_rule.R` | `vapply()` |
 | `R/soft-rule.R` | no `expect_values()` and `soft_cat_rule()` |
 | `R/mip_problem.R` | negative costs, no SOS constraints and no observed values; the linear part without big M; a unit for each variable |
 | `R/solver.R` | "unbounded" is a separate outcome; `solve_miprules()` with two passes, a check without big M, the time limit and error messages; internal |

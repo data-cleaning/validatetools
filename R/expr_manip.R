@@ -1,5 +1,5 @@
-# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences are
-# marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
+# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences
+# are marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
 
 negate_ <- function(e, ...){
   op <- op_to_s(e)
@@ -72,8 +72,8 @@ is_ratio <- function(e){
 
 # a/b >= n  ->  (b > 0 & a >= n*b) | (b < 0 & a <= n*b)
 #
-# DIFFERS from errorlocate: that assumes that `b` is positive. We compare rules with each other, so an
-# assumption that is not in the rules may lead to a wrong conclusion.
+# DIFFERS from errorlocate: that assumes that `b` is positive. We compare rules with each other, so
+# an assumption that is not in the rules may lead to a wrong conclusion.
 rewrite_ratio <- function(e){
   if (!is_ratio(e)){
     return(e)

@@ -1,12 +1,10 @@
-# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences are
-# marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
+# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences
+# are marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
 
 op <- function(e){
   if (is.call(e)) { e[[1]]
   } else { e }
 }
-
-node <- op
 
 # DIFFERS from errorlocate: `deparse()` is slow, and not needed for a symbol
 op_to_s <- function(e){
@@ -21,11 +19,6 @@ left <- function(e){
 
 right <- function(e){
   if (length(e) >= 3) e[[3]]
-}
-
-# look ahead
-la <- function(e){
-  op_to_s(left(e))
 }
 
 # consume tokens, typically handy for brackets
@@ -115,8 +108,8 @@ any_of <- function(clauses1, clauses2, negate){
 }
 
 atom_clauses <- function(expr, negate){
-  # DIFFERS from errorlocate, that does not support `x != 1`. It is the negation of `x == 1`, and `validate`
-  # itself changes `!(x == 1)` into `x != 1`.
+  # DIFFERS from errorlocate, that does not support `x != 1`. It is the negation of `x == 1`, and
+  # `validate` itself changes `!(x == 1)` into `x != 1`.
   if (op_to_s(expr) == "!="){
     equality <- call("==", left(expr), right(expr))
     if (is_lin_(equality)){
@@ -147,14 +140,14 @@ deparse_all <- function(x, width.cutoff = 500L, ...){
 #' @export
 as.character.dnf <- function(x, as_if = FALSE, ...){
   x <- x[] # removes NULL entries
-  x_s <- sapply(x, deparse_all)
-  # The condition of an "if" has the negated clauses. The negation of `x == 1` is `x < 1 | x > 1`: an "or"
-  # within the condition, which can not be translated into a mip rule. Such a rule is written with "|".
-  # DIFFERS from errorlocate: there the result has another meaning in this case.
+  x_s <- vapply(x, deparse_all, "")
+  # The condition of an "if" has the negated clauses. The negation of `x == 1` is `x < 1 | x > 1`:
+  # an "or" within the condition, which can not be translated into a mip rule. Such a rule is
+  # written with "|". DIFFERS from errorlocate: there the result has another meaning in this case.
   has_eq_condition <- any(vapply(utils::head(x, -1), is_lin_eq, TRUE))
   if (as_if && length(x) > 1 && !has_eq_condition){
-    x_i <- sapply(x, invert_or_negate)
-    x_i_s <- sapply(x_i, deparse_all)
+    x_i <- lapply(x, invert_or_negate)
+    x_i_s <- vapply(x_i, deparse_all, "")
     s <- paste(utils::head(x_i_s, -1), collapse = " & ")
     paste0("if (",s,") ", utils::tail(x_s, 1))
   } else {

@@ -26,15 +26,16 @@ to_exprs <- function(x, ...){
   lapply(exprs, drop_reference)
 }
 
-# `validate` adds the number of the rule to an expression, then it is not identical to that of the rule itself
+# `validate` adds the number of the rule to an expression, then it is not identical to that of the
+# rule itself
 drop_reference <- function(e){
   attr(e, "reference") <- NULL
   e
 }
 
-# The expressions of the rules in which assignments (`:=`) are filled in and variable groups are expanded.
-# The attribute "rule_nr" is the number of the rule in `x` of each expression: a rule with a `var_group` has
-# several expressions, an assignment has none.
+# The expressions of the rules in which assignments (`:=`) are filled in and variable groups are
+# expanded. The attribute "rule_nr" is the number of the rule in `x` of each expression: a rule
+# with a `var_group` has several expressions, an assignment has none.
 #
 # DIFFERS from `to_exprs()` in errorlocate: that does not keep track of the original rules
 expand_exprs <- function(x){
@@ -52,16 +53,16 @@ expand_exprs <- function(x){
   exprs
 }
 
-# Copy of `x` with the rules `i`. In contrast to `x[i]` it does not turn the options into local options, which
-# gives a message when the result is printed.
+# Copy of `x` with the rules `i`. In contrast to `x[i]` it does not turn the options into local
+# options, which gives a message when the result is printed.
 select_rules <- function(x, i = seq_along(x)){
   res <- x$copy()
   res$rules <- x$rules[i]
   res
 }
 
-# Copy of `x` with new expressions: `exprs[[i]]` replaces the expression of rule `rule_nr[i]`. Rules that
-# are not in `rule_nr` are removed. Rules that are not changed keep all their metadata.
+# Copy of `x` with new expressions: `exprs[[i]]` replaces the expression of rule `rule_nr[i]`.
+# Rules that are not in `rule_nr` are removed. Rules that are not changed keep all their metadata.
 replace_exprs <- function(x, exprs, rule_nr = seq_along(x)){
   res <- select_rules(x)
   res$rules <- Map(function(nr, e){
@@ -74,7 +75,8 @@ replace_exprs <- function(x, exprs, rule_nr = seq_along(x)){
 # The value of `origin` for rules that are changed or created by this package
 ORIGIN <- "validatetools"
 
-# Give a rule a new expression, and add the original to the description. Label and other metadata are kept.
+# Give a rule a new expression, and add the original to the description. Label and other metadata
+# are kept.
 change_rule <- function(rule, expr){
   if (!identical(rule@origin, ORIGIN)){ # otherwise it already has the original
     rule@description <- add_description(

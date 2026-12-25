@@ -1,10 +1,11 @@
-# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences are
-# marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
+# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences
+# are marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
 
 # code is mainly copied from validate, but needed for linear sub expressions in
 # conditional statements.
 
-# DIFFERS from errorlocate: logarithms are not supported, these are approximated using the values of a record.
+# DIFFERS from errorlocate: logarithms are not supported, these are approximated using the values
+# of a record.
 
 #' Check which rules are linear rules.
 #' @export

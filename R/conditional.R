@@ -1,5 +1,5 @@
-# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences are
-# marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
+# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences
+# are marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
 
 is_condition_ <- function(expr, or=TRUE, top=TRUE, ...){
   op <- op_to_s(expr)

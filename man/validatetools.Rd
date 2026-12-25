@@ -20,8 +20,8 @@ The following methods allow for problem detection:
 
 \itemize{
 \item \code{\link[=is_infeasible]{is_infeasible()}} checks a rule set for feasibility, i.e.
-if it contains contradicting rules making it infeasible. An infeasible system must be corrected to be useful, because
-it means that no record can satisfy all rules.
+if it contains contradicting rules making it infeasible. An infeasible system must be
+corrected to be useful, because  it means that no record can satisfy all rules.
 \item \code{\link[=detect_infeasible_rules]{detect_infeasible_rules()}} detects which rules cause infeasibility.
 \item \code{\link[=detect_contradicting_if_rules]{detect_contradicting_if_rules()}} detects which \code{if} rules are conflicting.
 \item \code{\link[=detect_boundary_num]{detect_boundary_num()}} shows for each numerical variable the allowed range of values.
@@ -38,14 +38,16 @@ The following methods detect possible simplifications and apply them to a rule s
 
 \itemize{
 \item \code{\link[=substitute_values]{substitute_values()}}: replace variables with constants.
-\item \code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}}: substitute the fixed variables with their values in a rule set.
+\item \code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}}: substitute the fixed variables with their values in a rule
+set.
 \item \code{\link[=simplify_conditional]{simplify_conditional()}}: remove redundant (parts of) conditional rules.
 \item \code{\link[=remove_redundancy]{remove_redundancy()}}: remove redundant rules.
 }
 }
 
 \references{
-Statistical Data Cleaning with Applications in R, Mark van der Loo and Edwin de Jonge, ISBN: 978-1-118-89715-7
+Statistical Data Cleaning with Applications in R, Mark van der Loo and Edwin de
+Jonge, ISBN: 978-1-118-89715-7
 }
 \seealso{
 Useful links:

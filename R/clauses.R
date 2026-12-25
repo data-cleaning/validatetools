@@ -1,11 +1,11 @@
 # Rule sets as clauses -----------------------------------------------------------
 #
-# All checks work on the clauses of the rules (see dnf.R): a list with for each rule of the validator object
-# a list of clauses that must all hold. This has two advantages:
+# All checks work on the clauses of the rules (see dnf.R): a list with for each rule of the
+# validator object a list of clauses that must all hold. This has two advantages:
 #
 # - rules are translated once, also when many combinations of rules are checked;
-# - the rules in the validator object are not touched, so rules that are not changed keep the form in which
-#   the user has written them.
+# - the rules in the validator object are not touched, so rules that are not changed keep the form
+#   in which the user has written them.
 
 # Can all parts of an expression be translated?
 is_translatable_ <- function(e){
@@ -15,8 +15,8 @@ is_translatable_ <- function(e){
 
 # Translates the rules into clauses, warns for rules that are not supported.
 #
-# A rule without clauses is ignored: it is not supported or is an assignment (`:=`), which is filled in
-# the rules that use it.
+# A rule without clauses is ignored: it is not supported or is an assignment (`:=`), which is
+# filled in the rules that use it.
 to_clauses <- function(x){
   exprs <- expand_exprs(x)
   is_ok <- vapply(exprs, is_translatable_, TRUE)
@@ -57,9 +57,9 @@ to_feasible_clauses <- function(x){
   clauses
 }
 
-# Translate the clauses of each rule into mip rules, the result has the same names as `clauses`. It can be used
-# instead of the clauses in all functions that check rules. Checking many combinations of the same rules is
-# then faster: most of the time was spent on translating.
+# Translate the clauses of each rule into mip rules, the result has the same names as `clauses`. It
+# can be used instead of the clauses in all functions that check rules. Checking many combinations
+# of the same rules is then faster: most of the time was spent on translating.
 translate_clauses <- function(clauses){
   is_done <- vapply(clauses, inherits, TRUE, what = "mip_rules")
   clauses[!is_done] <- Map(translate_rule, clauses[!is_done], names(clauses)[!is_done])
@@ -84,10 +84,6 @@ clauses_to_miprules <- function(clauses){
 # Translates the validator rules into mip rules
 to_miprules <- function(x, ...){
   clauses_to_miprules(to_clauses(check_validator(x)))
-}
-
-to_lp <- function(x, objective = NULL, eps = STRICT_EPS){
-  translate_mip_lp(rules = fix_cat_domain(to_miprules(x)), objective = objective, eps = eps)
 }
 
 is_infeasible_ <- function(clauses){

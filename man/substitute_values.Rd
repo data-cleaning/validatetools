@@ -14,7 +14,8 @@ substitute_values(.x, .values = list(), ..., .add_constraints = TRUE)
 \item{...}{alternative way of supplying values for variables (see examples),
 can be combined with \code{.values}.}
 
-\item{.add_constraints}{\code{logical}, should values be added as constraints to the resulting validator object?}
+\item{.add_constraints}{\code{logical}, should values be added as constraints to the resulting
+validator object?}
 }
 \description{
 Substitute values / fill in a value for one ore more variables, thereby
@@ -23,8 +24,8 @@ Rules that evaluate to TRUE because of the substitution are removed.
 }
 \section{Metadata}{
 
-Rules keep their name, label and other metadata. A rule that is changed has origin "validatetools", and
-the original rule is added to its description.
+Rules keep their name, label and other metadata. A rule that is changed has origin
+"validatetools", and the original rule is added to its description.
 }
 
 \examples{

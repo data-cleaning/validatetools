@@ -1,11 +1,13 @@
 #' Simplify a rule set
 #' 
-#' Simplifies a rule set set by applying different simplification methods. This is a convenience function that 
-#' works in common cases. The following simplification methods are executed:
+#' Simplifies a rule set set by applying different simplification methods. This is a convenience
+#' function that  works in common cases. The following simplification methods are executed:
 #' \itemize{
 #'  \item [substitute_values()]: filling in any parameters that are supplied via `.values` or `...`.
-#'  \item [simplify_fixed_variables()]: find out if there are fixed values. If this is the case, they are substituted.
-#'  \item [simplify_conditional()]: Simplify conditional statements, by removing clauses that are superfluous.
+#'  \item [simplify_fixed_variables()]: find out if there are fixed values. If this is the case,
+#'  they are substituted.
+#'  \item [simplify_conditional()]: Simplify conditional statements, by removing clauses that are
+#'  superfluous.
 #'  \item [remove_redundancy()]: remove redundant rules.
 #' }
 #' For more control, these methods can be called separately.

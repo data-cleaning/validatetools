@@ -37,13 +37,7 @@ detect_contradicting_if_rules <- function(x, ..., verbose = interactive()){
     )
     for (i in seq_along(res)){
       cat(sprintf("When %s:\n", names(res)[i]))
-      x_c <- x[res[[i]]]
-      
-      expr <- sapply(x_c$rules, function(r){
-        deparse(r@expr)
-      })
-      cat(paste0("  ", res[[i]], ": ", expr, collapse = "\n"))
-      cat("\n")
+      cat(rules_to_text(x, res[[i]]), "\n", sep = "")
     }
   }
   
@@ -71,7 +65,8 @@ detect_if_clauses <- function(x, ...){
   l
 }
 
-# The condition of an if-rule, also when it is written as `!(condition) | consequent`. NULL if there is none.
+# The condition of an if-rule, also when it is written as `!(condition) | consequent`. NULL if
+# there is none.
 if_condition <- function(e){
   e <- consume(e)
   if (op_to_s(e) == "if"){

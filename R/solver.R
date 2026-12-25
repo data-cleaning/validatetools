@@ -1,10 +1,10 @@
-# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences are
-# marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
+# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences
+# are marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
 
 # Interface of a solver --------------------------------------------------------
 #
-# A solver has a method for each of these generics. There is only one solver: lpSolve. To add a solver, such
-# as HiGHS: write a function that calls `new_solver()` and add these methods.
+# A solver has a method for each of these generics. There is only one solver: lpSolve. To add a
+# solver, such as HiGHS: write a function that calls `new_solver()` and add these methods.
 #
 # DIFFERS from errorlocate: the solver is not an argument of the user facing functions.
 
@@ -36,7 +36,8 @@ new_solver <- function(name, options){
 #
 # `status` is the code of the solver itself and `model` the solver specific problem.
 #
-# DIFFERS from errorlocate: "unbounded" is a separate outcome, a variable without a bound is a normal result.
+# DIFFERS from errorlocate: "unbounded" is a separate outcome, a variable without a bound is a
+# normal result.
 mip_result <- function(problem, outcome, status, values = NULL, model = NULL){
   if (outcome %in% c("optimal", "feasible")){
     values <- setNames(values, colnames(problem$A))
@@ -55,20 +56,20 @@ mip_result <- function(problem, outcome, status, values = NULL, model = NULL){
 
 # Solving mip rules ------------------------------------------------------------
 
-# Solve a list of mip rules, gives an error if it is not known whether there is a solution. Without an
-# `objective` any solution is good enough.
+# Solve a list of mip rules, gives an error if it is not known whether there is a solution. Without
+# an `objective` any solution is good enough.
 #
-# DIFFERS from errorlocate, which uses one big M and one margin for strict inequalities. The solver sees a
-# binary variable below 1e-11 (`epsint`) as 0, so in a constraint with big M it can not see differences that are
-# smaller than about `1e-11 * M`. With a large M small differences are lost, with a small M large values are.
-# So the problem is solved with both:
+# DIFFERS from errorlocate, which uses one big M and one margin for strict inequalities. The solver
+# sees a binary variable below 1e-11 (`epsint`) as 0, so in a constraint with big M it can not see
+# differences that are smaller than about `1e-11 * M`. With a large M small differences are lost,
+# with a small M large values are. So the problem is solved with both:
 SOLVER_PASSES <- list(
   list(M = 1e7, eps = 1e-3), # the values of errorlocate, `MAX_VALUE` and `STRICT_EPS`
   list(M = 1e5, eps = 1e-5)
 )
 
-# A solution is always checked without big M, so a solution of one of the passes is enough. The rules are
-# infeasible when none of the passes finds a solution.
+# A solution is always checked without big M, so a solution of one of the passes is enough. The
+# rules are infeasible when none of the passes finds a solution.
 solve_miprules <- function(mr, objective = NULL){
   unit <- variable_unit(mr)
   mr <- fix_cat_domain(mr)
@@ -97,8 +98,8 @@ solve_miprules <- function(mr, objective = NULL){
   best
 }
 
-# Solve a problem and check the linear part of the solution without big M. If it is not possible, that
-# combination of constraints is excluded and the problem is solved again.
+# Solve a problem and check the linear part of the solution without big M. If it is not possible,
+# that combination of constraints is excluded and the problem is solved again.
 solve_checked <- function(problem){
   no_solution <- list(outcome = "infeasible", cost = Inf)
   is_possible <- function(linear){
@@ -173,7 +174,8 @@ solve_or_stop <- function(problem){
   res
 }
 
-# number of seconds for one problem. A check of a rule set solves many problems, most take milliseconds
+# number of seconds for one problem. A check of a rule set solves many problems, most take
+# milliseconds
 DEFAULT_TIMEOUT <- 60
 
 get_timeout <- function(){

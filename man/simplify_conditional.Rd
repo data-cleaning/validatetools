@@ -20,8 +20,8 @@ This procedure tries to simplify conditional statements.
 }
 \section{Metadata}{
 
-Rules keep their name, label and other metadata. A rule that is changed has origin "validatetools", and
-the original rule is added to its description.
+Rules keep their name, label and other metadata. A rule that is changed has origin
+"validatetools", and the original rule is added to its description.
 }
 
 \examples{

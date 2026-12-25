@@ -1,15 +1,17 @@
 #' Detect the allowed range for numerical variables
 #' 
-#' Detect for each numerical variable in a validation rule set, what its maximum and minimum allowed values are.
-#' The rule set may constrain numerical variables to a subset of their values.
+#' Detect for each numerical variable in a validation rule set, what its maximum and minimum
+#' allowed values are. The rule set may constrain numerical variables to a subset of their values.
 #' This allows for manual rule set checking: does rule set `x` overly constrain numerical values?
 #' 
-#' This procedure only finds minimum and maximum values, but misses gaps. A bound can be a value that is not
-#' allowed itself: the lower bound of `x > 1` is 1. Variables without a bound have `-Inf` or `Inf`.
+#' This procedure only finds minimum and maximum values, but misses gaps. A bound can be a value
+#' that is not allowed itself: the lower bound of `x > 1` is 1. Variables without a bound have
+#' `-Inf` or `Inf`.
 #' 
 #' @seealso [detect_fixed_variables()]
 #' @references Statistical Data Cleaning with R (2017), Chapter 8, M. van der Loo, E. de Jonge
-#' @references Simplifying constraints in data editing (2015). Technical Report 2015|18, Statistics Netherlands, J. Daalmans
+#' @references Simplifying constraints in data editing (2015). Technical Report 2015|18, Statistics
+#' Netherlands, J. Daalmans
 #' @example ./examples/detect_boundary.R
 #' @export
 #' @param x [validate::validator()] object, rule set to be checked
@@ -56,9 +58,9 @@ solve_boundary <- function(mr, variable, sign){
 #' @param as_df return result as data.frame (before 0.4.5)
 #' @param ... not used
 #' @family feasibility
-#' @return named `list` with the allowed values of each variable. If `as_df = TRUE` a `data.frame` with columns
-#' `$variable`, `$value`, `$min`, `$max`. Each row is a category/value of a variable: with `max = 0` it is not
-#' allowed, with `min = 1` it is the only allowed value.
+#' @return named `list` with the allowed values of each variable. If `as_df = TRUE` a `data.frame`
+#' with columns `$variable`, `$value`, `$min`, `$max`. Each row is a category/value of a variable:
+#' with `max = 0` it is not allowed, with `min = 1` it is the only allowed value.
 #' @export
 detect_boundary_cat <- function(x, ..., as_df = FALSE){
   x <- check_validator(x)
@@ -78,9 +80,9 @@ detect_boundary_cat <- function(x, ..., as_df = FALSE){
   )
 }
 
-# The lowest and highest value of the binary variable of each category: `max = 0` is a category that is not
-# allowed, `min = 1` is the only one that is allowed. The attribute "logical" has the names of the logical
-# variables.
+# The lowest and highest value of the binary variable of each category: `max = 0` is a category
+# that is not allowed, `min = 1` is the only one that is allowed. The attribute "logical" has the
+# names of the logical variables.
 boundary_cat <- function(mr){
   bound <- function(variable, sign){
     round(vapply(variable, function(v) solve_boundary(mr, v, sign), 1, USE.NAMES = FALSE))

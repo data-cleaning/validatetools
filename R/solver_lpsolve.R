@@ -1,5 +1,5 @@
-# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences are
-# marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
+# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences
+# are marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
 
 # Interface to lpSolveAPI, see "Interface of a solver" in solver.R
 
@@ -23,9 +23,10 @@ LP_OUTCOME <- c(
 # These settings had no errors in a comparison of random rules with brute force.
 #
 # DIFFERS from errorlocate:
-# - no presolve: with `presolve = "rows"` lpSolve sometimes reports a wrong status or does not stop at all
-# - `bb.rule`: the order in which binary variables are chosen. With the default some checks of a rule set with 100
-#   rules take more than a second, with this rule a few milliseconds
+# - no presolve: with `presolve = "rows"` lpSolve sometimes reports a wrong status or does not stop
+#   at all
+# - `bb.rule`: the order in which binary variables are chosen. With the default some checks of a
+#   rule set with 100 rules take more than a second, with this rule a few milliseconds
 # - the default `epsd` (1e-9): with 1e-12 it sometimes finds a solution that is not valid
 #
 # With very small values for `epsint` and `epspivot`, such as 1e-15, it misses solutions.
@@ -62,8 +63,8 @@ solve_mip.solver_lpsolve <- function(solver, problem, timeout = Inf){
 # lpSolve sometimes reports a huge value, such as 5e33, for a variable without a bound
 LP_INFINITE <- 1e15
 
-# Settings to try, in this order, after a numerical failure (status 5). These solved all failures in a test with
-# random rules.
+# Settings to try, in this order, after a numerical failure (status 5). These solved all failures
+# in a test with random rules.
 #
 # DIFFERS from errorlocate
 LP_ALTERNATIVES <- list(

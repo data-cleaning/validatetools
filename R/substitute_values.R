@@ -4,12 +4,13 @@
 #' simplifying the rule set.
 #' Rules that evaluate to TRUE because of the substitution are removed.
 #' @section Metadata:
-#' Rules keep their name, label and other metadata. A rule that is changed has origin "validatetools", and
-#' the original rule is added to its description.
+#' Rules keep their name, label and other metadata. A rule that is changed has origin
+#' "validatetools", and the original rule is added to its description.
 #' @example ./examples/substitute_values.R
 #' @param .x `validator` object with rules
 #' @param .values (optional) named list with values for variables to substitute
-#' @param .add_constraints `logical`, should values be added as constraints to the resulting validator object?
+#' @param .add_constraints `logical`, should values be added as constraints to the resulting
+#' validator object?
 #' @param ... alternative way of supplying values for variables (see examples),
 #' can be combined with `.values`.
 #' @export
@@ -87,8 +88,8 @@ check_values <- function(values){
   lapply(values, function(v) if (is.factor(v)) as.character(v) else unname(v))
 }
 
-# Evaluate (the parts of) an expression that do not contain variables. Returns `TRUE` or `FALSE` if the
-# result is known, otherwise an expression.
+# Evaluate (the parts of) an expression that do not contain variables. Returns `TRUE` or `FALSE` if
+# the result is known, otherwise an expression.
 simplify_constants <- function(e){
   value <- eval_constant(e)
   if (is.logical(value)){

@@ -39,21 +39,17 @@ is_infeasible <- function(x, ..., verbose = interactive()){
   infeasible
 }
 
-is_feasible <- function(x, ...){
-  !is_infeasible(x, ...)
-}
-
 
 #' Make an infeasible system feasible.
 #' 
-#' Make an infeasible system feasible, by removing the minimum (weighted) number of rules, such that the remaining
-#' rules are not conflicting.
-#' This function uses [detect_infeasible_rules()] for determining the rules to be removed.
-#' Note that this may not result in your desired system, because some rules may be more important. 
-#' This can be mediated by supplying weights for the rules. Default weight is 1.
+#' Make an infeasible system feasible, by removing the minimum (weighted) number of rules, such
+#' that the remaining rules are not conflicting. This function uses [detect_infeasible_rules()] for
+#' determining the rules to be removed. Note that this may not result in your desired system,
+#' because some rules may be more important.  This can be mediated by supplying weights for the
+#' rules. Default weight is 1.
 #' 
-#' Also `make_feasible()` does not check for contradictions in `if` rules, so it is wise to also check
-#' `detect_contradicting_if_rules()` after making the system feasible.
+#' Also `make_feasible()` does not check for contradictions in `if` rules, so it is wise to also
+#' check `detect_contradicting_if_rules()` after making the system feasible.
 #' @export
 #' @param x [validate::validator()] object with the validation rules.
 #' @param ... passed to [detect_infeasible_rules()]
@@ -75,14 +71,15 @@ make_feasible <- function(x, ..., verbose = interactive()){
 
 #' Detect which rules cause infeasibility
 #' 
-#' Detect which rules cause infeasibility. This methods tries to remove the minimum number of rules to make the system
-#' mathematically feasible. Note that this may not result in your desired system, because some rules may be more important
-#' to you than others. This can be mitigated by supplying weights for the rules. Default weight is 1.
+#' Detect which rules cause infeasibility. This methods tries to remove the minimum number of rules
+#' to make the system mathematically feasible. Note that this may not result in your desired
+#' system, because some rules may be more important to you than others. This can be mitigated by
+#' supplying weights for the rules. Default weight is 1.
 #' @export
 #' @example ./examples/feasible.R
 #' @param x [validate::validator()] object with rules
-#' @param weight optional named [numeric()] with weights. Unnamed variables in the weight are given the default
-#' weight `1`.
+#' @param weight optional named [numeric()] with weights. Unnamed variables in the weight are given
+#' the default weight `1`.
 #' @family feasibility
 #' @param ... not used
 #' @param verbose if `TRUE` it prints the infeasible rules that have been found.
@@ -123,15 +120,15 @@ check_weight <- function(weight, rule_names){
   }
 }
 
-# Names of the rules that must be removed to make the rules feasible, such that their total weight is as low
-# as possible. Rules with weight `Inf` are kept. Returns NULL when that is not possible.
+# Names of the rules that must be removed to make the rules feasible, such that their total weight
+# is as low as possible. Rules with weight `Inf` are kept. Returns NULL when that is not possible.
 #
-# At least one rule of each conflict must be removed. So collect minimal conflicts, and remove the cheapest
-# rules that are part of all of them. If the other rules still have a conflict: add it, and choose again.
-# The result is optimal, because no choice can skip a conflict.
+# At least one rule of each conflict must be removed. So collect minimal conflicts, and remove the
+# cheapest rules that are part of all of them. If the other rules still have a conflict: add it,
+# and choose again. The result is optimal, because no choice can skip a conflict.
 #
-# This is much faster than one large problem in which each rule can be switched off, as in errorlocate. That
-# needs a big M for all rules.
+# This is much faster than one large problem in which each rule can be switched off, as in
+# errorlocate. That needs a big M for all rules.
 find_infeasible_rules <- function(clauses, weight = numeric()){
   clauses <- translate_clauses(clauses[lengths(clauses) > 0])
   is_conflict <- function(nms) is_infeasible_(clauses[nms])
@@ -162,8 +159,8 @@ find_infeasible_rules <- function(clauses, weight = numeric()){
   }
 }
 
-# The cheapest set of rules that has at least one rule of each conflict: minimize `sum(cost * z)`, with
-# `sum(z) >= 1` for the rules in each conflict. For equal costs the first rule is chosen.
+# The cheapest set of rules that has at least one rule of each conflict: minimize `sum(cost * z)`,
+# with `sum(z) >= 1` for the rules in each conflict. For equal costs the first rule is chosen.
 cheapest_rules <- function(conflicts, cost){
   rules <- unique(unlist(conflicts))
   mr <- lapply(conflicts, function(conflict){

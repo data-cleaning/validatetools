@@ -1,5 +1,5 @@
-# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences are
-# marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
+# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences
+# are marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
 
 #' Create one (in)equality of a mixed integer problem
 #'
@@ -65,7 +65,7 @@ get_mr_vars <- function(x, ...){
 
 # get rules names from a list of mip_rule objects
 get_mr_rules <- function(x, ...){
-  sapply(x, function(r){r$rule})
+  vapply(x, function(r) r$rule, "")
 }
 
 # variables of a list of mip_rule objects, in the order of the columns of the mip problem
@@ -93,8 +93,8 @@ get_mr_matrix <- function(x, ...){
     a <- x[[i]]$a
     A[i, names(a)] <- a
   }
-  op <- sapply(x, `[[`, 'op')
-  b <- unname(sapply(x, `[[`, 'b'))
+  op <- vapply(x, function(r) r$op, "")
+  b <- unname(vapply(x, function(r) r$b, 1))
 
   list(A=A, operator=op, b=b)
 }
@@ -103,16 +103,4 @@ get_mr_matrix <- function(x, ...){
 get_mr_type <- function(x, ...){
   type <- unlist(lapply(x, function(mr) mr$type))
   type[!duplicated(names(type))]
-}
-
-get_mr_expression <- function(x, ...){
-  expr <- parse(text=sapply(x, as.character))
-  names(expr) <- get_mr_rules(x, ...)
-  expr
-}
-
-get_mr_weights <- function(x, ...){
-  weight <- sapply(x, function(r){r$weight})
-  names(weight) <- get_mr_rules(x)
-  weight
 }

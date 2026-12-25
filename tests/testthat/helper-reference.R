@@ -8,9 +8,9 @@ VECTORIZED <- list(
   `&&` = `&`
 )
 
-# The grid is exact for rules with one variable per comparison and whole numbers from -1 to 2: it has a
-# value for each of these numbers, between them and outside them. "other" is a category that is not
-# used in the rules.
+# The grid is exact for rules with one variable per comparison and whole numbers from -1 to 2: it
+# has a value for each of these numbers, between them and outside them. "other" is a category that
+# is not used in the rules.
 REFERENCE_GRID <- expand.grid(
   x = seq(-1.5, 2.5, by = 0.5),
   y = seq(-1.5, 2.5, by = 0.5),
@@ -67,8 +67,8 @@ expect_reference <- function(text){
   })
 }
 
-# The lowest and highest values of the grid mean "no bound". A half is a value between two whole numbers: the
-# bound is the next whole number, because rules only have whole numbers.
+# The lowest and highest values of the grid mean "no bound". A half is a value between two whole
+# numbers: the bound is the next whole number, because rules only have whole numbers.
 expect_reference_boundary <- function(rules, label){
   records <- REFERENCE_GRID[satisfies(to_exprs(rules)), ]
   num <- detect_boundary_num(rules)
@@ -87,8 +87,8 @@ expect_reference_boundary <- function(rules, label){
   }
 }
 
-# The same rules, with all numbers of a variable multiplied: only the size of the numbers is different, so the
-# results should be the same.
+# The same rules, with all numbers of a variable multiplied: only the size of the numbers is
+# different, so the results should be the same.
 expect_reference_unit <- function(text, x = 1, y = x){
   exprs <- to_exprs(rules_from_text(text))
   unit <- c(x = x, y = y)

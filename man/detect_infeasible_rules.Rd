@@ -9,8 +9,8 @@ detect_infeasible_rules(x, weight = numeric(), ..., verbose = interactive())
 \arguments{
 \item{x}{\code{\link[validate:validator]{validate::validator()}} object with rules}
 
-\item{weight}{optional named \code{\link[=numeric]{numeric()}} with weights. Unnamed variables in the weight are given the default
-weight \code{1}.}
+\item{weight}{optional named \code{\link[=numeric]{numeric()}} with weights. Unnamed variables in the weight are given
+the default weight \code{1}.}
 
 \item{...}{not used}
 
@@ -20,9 +20,10 @@ weight \code{1}.}
 \code{character} with the names of the rules that are causing infeasibility.
 }
 \description{
-Detect which rules cause infeasibility. This methods tries to remove the minimum number of rules to make the system
-mathematically feasible. Note that this may not result in your desired system, because some rules may be more important
-to you than others. This can be mitigated by supplying weights for the rules. Default weight is 1.
+Detect which rules cause infeasibility. This methods tries to remove the minimum number of rules
+to make the system mathematically feasible. Note that this may not result in your desired
+system, because some rules may be more important to you than others. This can be mitigated by
+supplying weights for the rules. Default weight is 1.
 }
 \examples{
 rules <- validator( x > 0)

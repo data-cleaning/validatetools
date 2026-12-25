@@ -1,5 +1,5 @@
-# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences are
-# marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
+# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences
+# are marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
 
 # A mixed integer problem, independent of the solver that is used.
 
@@ -79,11 +79,13 @@ is_linear_row <- function(problem){
 # DIFFERS from errorlocate, which does not have this part.
 #
 # A linear constraint that can be switched off has a binary variable: `a*x - M*z <= b`, see
-# `soft_lin_rule()`. Rounding errors in `z` are multiplied with M. When the values of the binary variables
-# are known, M is not needed: a constraint with z = 1 is dropped, and with z = 0 it is `a*x <= b`.
+# `soft_lin_rule()`. Rounding errors in `z` are multiplied with M. When the values of the binary
+# variables are known, M is not needed: a constraint with z = 1 is dropped, and with z = 0 it is
+# `a*x <= b`.
 
-# The linear problem that is left for the (rounded) binary variables of a solution. `is_open` drops the
-# margin of strict inequalities, which is needed for boundaries: the lower bound of `x > 1` is 1.
+# The linear problem that is left for the (rounded) binary variables of a solution. `is_open` drops
+# the margin of strict inequalities, which is needed for boundaries: the lower bound of `x > 1` is
+# 1.
 linear_part <- function(problem, values, is_open = FALSE){
   z <- round_binary(problem, values)[problem$is_binary]
   switches <- problem$A[, problem$is_binary, drop = FALSE] != 0
@@ -100,11 +102,13 @@ linear_part <- function(problem, values, is_open = FALSE){
   problem
 }
 
-# Exclude a solution of which the linear part is not possible. Find the smallest group of active constraints that
-# contradict each other: at least one of these must be switched off, so `sum(z) >= 1` for their variables
-# `z`, which are now 0. The smaller the group, the more solutions are excluded at once.
+# Exclude a solution of which the linear part is not possible. Find the smallest group of active
+# constraints that contradict each other: at least one of these must be switched off, so `sum(z) >=
+# 1` for their variables `z`, which are now 0. The smaller the group, the more solutions are
+# excluded at once.
 #
-# `is_possible` is a function that checks a linear problem. Returns NULL if there is nothing to switch off.
+# `is_possible` is a function that checks a linear problem. Returns NULL if there is nothing to
+# switch off.
 exclude_solution <- function(problem, values, is_possible){
   is_switch <- problem$is_binary &
     colSums(problem$A[is_linear_row(problem), , drop = FALSE] != 0) > 0
@@ -131,12 +135,13 @@ exclude_solution <- function(problem, values, is_possible){
 #
 # DIFFERS from errorlocate, which scales with the values of a record.
 #
-# A solver has problems with a combination of small, large and big M numbers. So each variable gets its own
-# unit: with `x = s * y` the constraint `a*x <= b` becomes `(a*s)*y <= b`. After that each constraint is
-# divided by its largest coefficient. All units are powers of 2, so this has no rounding errors.
+# A solver has problems with a combination of small, large and big M numbers. So each variable gets
+# its own unit: with `x = s * y` the constraint `a*x <= b` becomes `(a*s)*y <= b`. After that each
+# constraint is divided by its largest coefficient. All units are powers of 2, so this has no
+# rounding errors.
 
-# Variables with constants between 1 and this value are not scaled. The constants are then at most 1/10 of the
-# smallest big M, see `SOLVER_PASSES`
+# Variables with constants between 1 and this value are not scaled. The constants are then at most
+# 1/10 of the smallest big M, see `SOLVER_PASSES`
 MAX_UNSCALED <- 1e4
 
 # The unit of each real variable, based on the largest constant it is compared with
@@ -152,7 +157,8 @@ variable_unit <- function(rules){
     size[names(r$a)] <- pmax(r$b / r$a, known, na.rm = TRUE)
   }
 
-  # `x == 1000 * y`: a variable that is not compared with a constant gets its size from other variables
+  # `x == 1000 * y`: a variable that is not compared with a constant gets its size from other
+  # variables
   repeat {
     n_unknown <- sum(size == 0)
     for (r in linear){

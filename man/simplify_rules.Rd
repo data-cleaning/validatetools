@@ -14,12 +14,14 @@ simplify_rules(.x, .values = list(), ...)
 \item{...}{parameters that will be used to substitute values.}
 }
 \description{
-Simplifies a rule set set by applying different simplification methods. This is a convenience function that
-works in common cases. The following simplification methods are executed:
+Simplifies a rule set set by applying different simplification methods. This is a convenience
+function that  works in common cases. The following simplification methods are executed:
 \itemize{
 \item \code{\link[=substitute_values]{substitute_values()}}: filling in any parameters that are supplied via \code{.values} or \code{...}.
-\item \code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}}: find out if there are fixed values. If this is the case, they are substituted.
-\item \code{\link[=simplify_conditional]{simplify_conditional()}}: Simplify conditional statements, by removing clauses that are superfluous.
+\item \code{\link[=simplify_fixed_variables]{simplify_fixed_variables()}}: find out if there are fixed values. If this is the case,
+they are substituted.
+\item \code{\link[=simplify_conditional]{simplify_conditional()}}: Simplify conditional statements, by removing clauses that are
+superfluous.
 \item \code{\link[=remove_redundancy]{remove_redundancy()}}: remove redundant rules.
 }
 For more control, these methods can be called separately.
@@ -30,8 +32,8 @@ before calling this function.
 }
 \section{Metadata}{
 
-Rules keep their name, label and other metadata. A rule that is changed has origin "validatetools", and
-the original rule is added to its description.
+Rules keep their name, label and other metadata. A rule that is changed has origin
+"validatetools", and the original rule is added to its description.
 }
 
 \examples{

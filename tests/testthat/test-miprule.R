@@ -17,8 +17,7 @@ describe("get_mr_type",{
                       , x + y==3
                       )
     mr <- lin_as_mip_rules(rules)
-    expect_equal(get_mr_expression(mr), expression(V1 = -x < -1, V3 = x + y == 3))
-    expect_equal(get_mr_weights(mr), c(V1 = Inf, V3 = Inf))
+    expect_equal(vapply(mr, as.character, ""), c("-x < -1", "x + y == 3"))
   })
   it("can be a negative coefficient",{
     rules <- validator(-2*x > 0)

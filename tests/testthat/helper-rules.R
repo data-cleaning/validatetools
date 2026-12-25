@@ -22,7 +22,8 @@ person_rules <- function(){
 }
 
 # A large rule set with the structure of business statistics: totals that are the sum of parts,
-# non-negative values, if-rules and an ordering of the totals. It has 8*n - 1 rules and 4*n variables.
+# non-negative values, if-rules and an ordering of the totals. It has 8*n - 1 rules and 4*n
+# variables.
 business_rules <- function(n = 13){
   i <- seq_len(n)
   rules <- c(

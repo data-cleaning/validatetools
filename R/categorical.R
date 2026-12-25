@@ -1,5 +1,5 @@
-# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences are
-# marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
+# Shared with errorlocate: this file is based on version 1.5.0.9000 (commit ae8ffec). Differences
+# are marked with "DIFFERS from errorlocate", see also issues/errorlocate-sync.md
 
 INFIX_CAT_NAME <- ":"
 
@@ -205,11 +205,11 @@ get_binary_names <- function(rules){
   names(type)[type == "binary" & !is_helper]
 }
 
-# Make sure that a categorical variable has at most one value: A:a + A:b + ... <= 1. This is not guaranteed
-# when no rule specifies the domain.
+# Make sure that a categorical variable has at most one value: A:a + A:b + ... <= 1. This is not
+# guaranteed when no rule specifies the domain.
 #
-# DIFFERS from errorlocate: that uses SOS constraints. In combination with `presolve = "rows"` these crash
-# lpSolve.
+# DIFFERS from errorlocate: that uses SOS constraints. In combination with `presolve = "rows"`
+# these crash lpSolve.
 fix_cat_domain <- function(rules){
   categories <- get_category_names(rules)
   domains <- split(categories, sub(paste0(INFIX_CAT_NAME, ".*$"), "", categories))
