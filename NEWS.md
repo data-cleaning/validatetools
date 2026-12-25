@@ -12,7 +12,8 @@ original rules. It is advised to simplify your rule sets again with this version
 * `substitute_values()` had the same problem with an equality within an "or".
 
 * Some rule sets were solved incorrectly, or the calculation did not stop, e.g. in `simplify_conditional()`.
-This was caused by the presolve option of `lpSolveAPI`, which is no longer used. In rare cases
+This was caused by the presolve option of `lpSolveAPI`, which is no longer used, and by its accuracy settings,
+which are improved. In rare cases
 `detect_redundancy()` now finds other redundant rules than before. When several solutions are equally good,
 `detect_infeasible_rules()` and `make_feasible()` can choose another rule, and the order of the reported rules
 can differ. Use `weight` to choose which rules you want to keep.

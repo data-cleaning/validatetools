@@ -24,10 +24,11 @@ translate_mip_lp <- function( rules
 
   # No presolve: with `presolve = "rows"` lpSolve sometimes reports a wrong status (feasible or infeasible)
   # or does not stop at all. The problems are small, so presolve does not save time.
+  # With smaller values for `epsint` and `epspivot`, such as 1e-15, it sometimes misses solutions.
   lpSolveAPI::lp.control( lps,
                           presolve = "none",
-                          epsint = 1e-15,
-                          epspivot = 1e-15
+                          epsint = 1e-11,
+                          epspivot = 1e-9
                         )
 
   dimnames(lps) <- dimnames(A)
