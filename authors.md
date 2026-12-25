@@ -1,0 +1,27 @@
+# Authors and Citation
+
+## Authors
+
+- **Edwin de Jonge**. Author, maintainer.
+  [](https://orcid.org/0000-0002-6580-4718)
+
+- **Mark van der Loo**. Author.
+
+- **Jacco Daalmans**. Contributor.
+
+## Citation
+
+Source:
+[`DESCRIPTION`](https://github.com/data-cleaning/validatetools/blob/master/DESCRIPTION)
+
+de Jonge E, van der Loo M (2026). *validatetools: Checking and
+Simplifying Validation Rule Sets*. R package version 0.7.0,
+<https://github.com/data-cleaning/validatetools>.
+
+    @Manual{,
+      title = {validatetools: Checking and Simplifying Validation Rule Sets},
+      author = {Edwin {de Jonge} and Mark {van der Loo}},
+      year = {2026},
+      note = {R package version 0.7.0},
+      url = {https://github.com/data-cleaning/validatetools},
+    }
