@@ -24,7 +24,7 @@ test_that("is_contradicted_by works for multiple rules (IIS)", {
                     )
   
   rules_cd <- is_contradicted_by(rules,"r3")
-  expect_equal(rules_cd, c("r2","r1"))
+  expect_equal(rules_cd, c("r1", "r2"))
 })
 
 

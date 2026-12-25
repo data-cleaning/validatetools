@@ -17,11 +17,15 @@ detect_fixed_variables <- function(x, eps = x$options("lin.eq.eps"), ...){
   num <- boundary_num(mr, eps)
   num <- num[num$upperbound - num$lowerbound <= eps, ]
   cat <- boundary_cat(mr)
-  cat <- cat[cat$min == 1, ]
+  is_logical <- cat$variable %in% attr(cat, "logical")
+  is_fixed <- cat$min == 1
+  lgl <- cat[is_fixed & is_logical, ]
+  cat <- cat[is_fixed & !is_logical, ]
 
   fixed <- c(
     as.list(setNames(num$lowerbound, num$variable)),
-    as.list(setNames(cat$value, cat$variable))
+    as.list(setNames(cat$value, cat$variable)),
+    as.list(setNames(as.logical(lgl$value), lgl$variable))
   )
   if (length(fixed)) fixed
 }

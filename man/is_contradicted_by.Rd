@@ -11,14 +11,20 @@ is_contradicted_by(x, rule_name, verbose = interactive())
 
 \item{rule_name}{\code{character} with the names of the rules that are causing infeasibility.}
 
-\item{verbose}{if \code{TRUE} prints the}
+\item{verbose}{if \code{TRUE} prints the conflicting rules.}
 }
 \value{
-\code{character} with conflicting rules.
+\code{character} with the names of the conflicting rules, in the order of the rule set.
 }
 \description{
 Find out for a contradicting rule which rules are conflicting. This helps in determining and assessing conflicts in rule sets. Which
 of the rules should stay and which should go?
+}
+\details{
+The result has the rules that are part of a minimal conflict: a group of rules, including \code{rule_name}, that
+contradict each other, but do not when one of them is left out. Contradictions between other rules
+are not reported. When a rule set has several overlapping contradictions, a conflicting rule can be missed: solve
+the contradictions that were found and check again.
 }
 \examples{
 rules <- validator( x > 0)

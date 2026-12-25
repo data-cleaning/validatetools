@@ -12,9 +12,9 @@ version 1.5.0.9000 (commit `ae8ffec`, 2026-12-25). The differences are marked in
 | `R/linear.R` | no logarithms, `is_constant()` |
 | `R/mip_rule.R` | extra: `get_mr_expression()` and `get_mr_weights()` |
 | `R/soft-rule.R` | no `expect_values()` |
-| `R/mip_problem.R` | negative costs, no SOS constraints and no observed values; tolerance of `is_valid_solution()` |
-| `R/solver.R` | "unbounded" is a separate outcome; `solve_miprules()` with the time limit and error messages; internal |
-| `R/solver_lpsolve.R` | solver settings; one alternative setting is tried after a numerical problem |
+| `R/mip_problem.R` | negative costs, no SOS constraints and no observed values; the linear part without big M; a unit for each variable |
+| `R/solver.R` | "unbounded" is a separate outcome; `solve_miprules()` with two passes, a check without big M, the time limit and error messages; internal |
+| `R/solver_lpsolve.R` | solver settings; two alternatives (`LP_ALTERNATIVES`) are tried after a numerical failure |
 
 Not shared: `R/clauses.R` and `R/utils.R`.
 
@@ -30,6 +30,11 @@ There is no HiGHS solver yet. It can be added with a file `R/solver_highs.R` tha
   combination with `presolve = "rows"`.
 - **Solver settings.** No presolve, `epsint = 1e-11`, `epspivot = 1e-9` and the default `epsd`. In 59,710 random
   problems these had no errors. With `epsd = 1e-12`, as in errorlocate, there were 19 in 17,983.
+- **Big M and strict inequalities.** We compare rules with each other, so small differences matter more. Each
+  problem is solved with two combinations of big M and margin, and each solution is checked without big M. See
+  `SOLVER_PASSES`.
+- **Units.** Without a record we do not know the size of the values, so it comes from the constants in the rules, see
+  `variable_unit()`.
 - **Clauses** are kept for each rule, so unchanged rules keep the form in which the user wrote them.
 
 ## How to synchronize

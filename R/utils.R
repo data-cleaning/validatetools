@@ -74,16 +74,20 @@ get_variables_num <- function(mr){
   names(type)[type == "double"]
 }
 
-# categories in a list of mip rules
+# categories in a list of mip rules, the name of a category can contain a ":"
 get_variables_cat <- function(mr){
-  type <- get_mr_type(mr)
-  var_cat <- names(type)[type == "binary" & grepl(INFIX_CAT_NAME, names(type), fixed = TRUE)]
+  var_cat <- get_category_names(mr)
   data.frame(
     bin_variable = as.character(var_cat),
     variable     = sub(":.*$", "", var_cat),
-    value        = sub("^.*:", "", var_cat),
+    value        = sub("^[^:]*:", "", var_cat),
     stringsAsFactors = FALSE
   )
+}
+
+# logical variables in a list of mip rules
+get_variables_logical <- function(mr){
+  setdiff(get_binary_names(mr), get_category_names(mr))
 }
 
 # message with the names and expressions of rules

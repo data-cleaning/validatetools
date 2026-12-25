@@ -22,6 +22,25 @@ e.g. `y <= 0` for the rules `if (x > 0) y > 0` and `y > 1`.
 
 * A clear error when none of the rules can be checked.
 
+* More accurate results, solutions are checked without the "big M" of 1e7:
+
+    - small differences: `x > 0` and `x < 0.001` was reported as infeasible, and `x > 0` and `x < 0.002` as a
+    fixed value. The smallest difference that is used is now about 0.00001, or 1e-9 times the largest number a
+    variable is compared with.
+
+    - very large and small numbers, e.g. `if (A == "a") x > 0` and `x == -3e7`.
+
+    - `detect_boundary_num()` returned 1e7 for variables without a bound in an if-rule, and 1.001 for `x > 1`.
+    This is now `Inf` and 1.
+
+* `is_contradicted_by()`, `is_implied_by()` and `detect_contradicting_if_rules()` report all rules that are part of
+a conflict, and no longer report rules of another conflict. The rules are in the order of the rule set.
+
+* `detect_infeasible_rules()` could remove too many rules when categorical rules contradict each other.
+
+* `detect_boundary_cat()` and `detect_fixed_variables()` also use logical variables, and work for categories
+with a `:`, such as `"nace:01"`.
+
 * If the solver can not find out whether rules contradict each other, you now get an error. This was reported as
 "infeasible". The solver stops after 60 seconds for each problem it has to solve, this can be changed with
 `options(validatetools.timeout = 600)`.

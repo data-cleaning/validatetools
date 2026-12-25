@@ -191,14 +191,27 @@ binary_type <- function(a){
   setNames(rep("binary", length(a)), names(a))
 }
 
+# The binary variables `<variable>:<category>` in a list of mip rules
+get_category_names <- function(rules){
+  variable <- get_binary_names(rules)
+  variable[grepl(INFIX_CAT_NAME, variable, fixed = TRUE)]
+}
+
+# The binary variables that are used in the rules, without the helper variables `.delta_<rule>` and
+# `<rule>._lin<i>`: the name of a rule may contain a ":"
+get_binary_names <- function(rules){
+  type <- get_mr_type(rules)
+  is_helper <- grepl("^\\.delta_|\\._lin[0-9]+$", names(type))
+  names(type)[type == "binary" & !is_helper]
+}
+
 # Make sure that a categorical variable has at most one value: A:a + A:b + ... <= 1. This is not guaranteed
 # when no rule specifies the domain.
 #
 # DIFFERS from errorlocate: that uses SOS constraints. In combination with `presolve = "rows"` these crash
 # lpSolve.
 fix_cat_domain <- function(rules){
-  type <- get_mr_type(rules)
-  categories <- names(type)[type == "binary" & grepl(INFIX_CAT_NAME, names(type), fixed = TRUE)]
+  categories <- get_category_names(rules)
   domains <- split(categories, sub(paste0(INFIX_CAT_NAME, ".*$"), "", categories))
   domain_rules <- lapply(names(domains), function(variable){
     a <- setNames(rep(1, length(domains[[variable]])), domains[[variable]])

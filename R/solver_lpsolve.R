@@ -49,16 +49,35 @@ solve_mip.solver_lpsolve <- function(solver, problem, timeout = Inf){
   if (is.na(outcome)){
     outcome <- "error"
   }
-  mip_result(problem, outcome, status, lpSolveAPI::get.variables(lp), model = lp)
+  values <- lpSolveAPI::get.variables(lp)
+  if (outcome == "optimal" && any(abs(values[problem$cost != 0]) >= LP_INFINITE)){
+    outcome <- "unbounded"
+  }
+  mip_result(problem, outcome, status, values, model = lp)
 }
 
-# Other tolerances can solve a numerical problem
+# lpSolve sometimes reports a huge value, such as 5e33, for a variable without a bound
+LP_INFINITE <- 1e15
+
+# Settings to try, in this order, after a numerical failure (status 5). These solved all failures in a test with
+# random rules. They are not used from the start: with a larger `epsint` more solutions are not valid.
+#
+# DIFFERS from errorlocate
+LP_ALTERNATIVES <- list(
+  list(epsint = 1e-9),
+  list(simplextype = c("primal", "primal"))
+)
+
 #' @export
 alternative_solver.solver_lpsolve <- function(solver){
-  if (solver$options$epspivot == 1e-11){
+  attempt <- if (is.null(solver$attempt)) 1 else solver$attempt + 1
+  if (attempt > length(LP_ALTERNATIVES)){
     return(NULL)
   }
-  solver$options$epspivot <- 1e-11
+  any_solution <- isTRUE(solver$options$break.at.first)
+  options <- c(LP_ALTERNATIVES[[attempt]], break.at.first = any_solution)
+  solver <- do.call(solver_lpsolve, options)
+  solver$attempt <- attempt
   solver
 }
 

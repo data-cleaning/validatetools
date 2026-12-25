@@ -49,4 +49,26 @@ describe("results are correct", {
       expect_reference(replicate(sample(2:3, 1), random_rule()))
     }
   })
+  it("for small and large numbers", {
+    set.seed(2)
+    for (i in 1:10){
+      rules <- replicate(sample(2:3, 1), random_rule())
+      expect_reference_unit(rules, x = 0.0001)
+      expect_reference_unit(rules, x = 5e7)
+      expect_reference_unit(rules, x = 0.01, y = 3e7)
+    }
+  })
+  it("for conflicts", {
+    set.seed(3)
+    for (i in 1:40){
+      rules <- rules_from_text(replicate(4, random_rule()))
+      if (any(satisfies(to_exprs(rules)))){
+        next
+      }
+      expect_equal(
+        is_contradicted_by(rules, "r1", verbose = FALSE), reference_conflict(rules, "r1"),
+        label = paste("conflict of", rules_to_text(rules, names(rules)))
+      )
+    }
+  })
 })

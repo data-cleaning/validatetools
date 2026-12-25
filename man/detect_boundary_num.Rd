@@ -22,7 +22,8 @@ The rule set may constrain numerical variables to a subset of their values.
 This allows for manual rule set checking: does rule set \code{x} overly constrain numerical values?
 }
 \details{
-This procedure only finds minimum and maximum values, but misses gaps.
+This procedure only finds minimum and maximum values, but misses gaps. A bound can be a value that is not
+allowed itself: the lower bound of \code{x > 1} is 1. Variables without a bound have \code{-Inf} or \code{Inf}.
 }
 \examples{
 rules <- validator(

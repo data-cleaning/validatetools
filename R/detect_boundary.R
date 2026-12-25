@@ -4,7 +4,8 @@
 #' The rule set may constrain numerical variables to a subset of their values.
 #' This allows for manual rule set checking: does rule set `x` overly constrain numerical values?
 #' 
-#' This procedure only finds minimum and maximum values, but misses gaps.
+#' This procedure only finds minimum and maximum values, but misses gaps. A bound can be a value that is not
+#' allowed itself: the lower bound of `x > 1` is 1. Variables without a bound have `-Inf` or `Inf`.
 #' 
 #' @seealso [detect_fixed_variables()]
 #' @references Statistical Data Cleaning with R (2017), Chapter 8, M. van der Loo, E. de Jonge
@@ -47,7 +48,7 @@ solve_boundary <- function(mr, variable, sign){
 
 #' Detect domains for categorical variables
 #' 
-#' Detect the allowed values for categorical variables: the rule set may constrain
+#' Detect the allowed values for categorical and logical variables: the rule set may constrain
 #' the categorical variables to a subset of their values.
 #' `detect_boundary_cat()` finds the categories that are allowed by the rule set.
 #' @example ./examples/detect_boundary.R
@@ -55,8 +56,9 @@ solve_boundary <- function(mr, variable, sign){
 #' @param as_df return result as data.frame (before 0.4.5)
 #' @param ... not used
 #' @family feasibility
-#' @return `data.frame` with columns `$variable`, `$value`, `$min`, `$max`. Each row is a 
-#' category/value of a categorical variable.
+#' @return named `list` with the allowed values of each variable. If `as_df = TRUE` a `data.frame` with columns
+#' `$variable`, `$value`, `$min`, `$max`. Each row is a category/value of a variable: with `max = 0` it is not
+#' allowed, with `min = 1` it is the only allowed value.
 #' @export
 detect_boundary_cat <- function(x, ..., as_df = FALSE){
   x <- check_validator(x)
@@ -65,18 +67,46 @@ detect_boundary_cat <- function(x, ..., as_df = FALSE){
     return(NULL)
   }
   if (isTRUE(as_df)){
+    attr(bounds, "logical") <- NULL
     return(bounds)
   }
   vals <- bounds[bounds$max == 1, ]
-  vals <- tapply(vals$value, vals$variable, c, simplify = FALSE)
-  lapply(vals, function(x) x) # trick make an list array into a named list
+  is_logical <- vals$variable %in% attr(bounds, "logical")
+  c(
+    split(vals$value[!is_logical], vals$variable[!is_logical]),
+    split(as.logical(vals$value[is_logical]), vals$variable[is_logical])
+  )
 }
 
+# The lowest and highest value of the binary variable of each category: `max = 0` is a category that is not
+# allowed, `min = 1` is the only one that is allowed. The attribute "logical" has the names of the logical
+# variables.
 boundary_cat <- function(mr){
-  var_cat <- get_variables_cat(mr)
-  bound <- function(sign){
-    values <- vapply(var_cat$bin_variable, function(v) solve_boundary(mr, v, sign), 1, USE.NAMES = FALSE)
-    round(values)
+  bound <- function(variable, sign){
+    round(vapply(variable, function(v) solve_boundary(mr, v, sign), 1, USE.NAMES = FALSE))
   }
-  cbind(var_cat[-1], min = bound(1), max = bound(-1))
+  var_cat <- get_variables_cat(mr)
+  categories <- cbind(
+    var_cat[-1],
+    min = bound(var_cat$bin_variable, 1),
+    max = bound(var_cat$bin_variable, -1)
+  )
+
+  # a logical is one binary variable: FALSE is the opposite of TRUE
+  var_lgl <- get_variables_logical(mr)
+  min_true <- bound(var_lgl, 1)
+  max_true <- bound(var_lgl, -1)
+  logicals <- data.frame(
+    variable = rep(var_lgl, 2),
+    value    = rep(c("TRUE", "FALSE"), each = length(var_lgl)),
+    min      = c(min_true, 1 - max_true),
+    max      = c(max_true, 1 - min_true),
+    stringsAsFactors = FALSE
+  )
+  logicals <- logicals[order(match(logicals$variable, var_lgl)), ]
+
+  bounds <- rbind(categories, logicals)
+  rownames(bounds) <- NULL
+  attr(bounds, "logical") <- var_lgl
+  bounds
 }

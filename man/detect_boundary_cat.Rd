@@ -14,11 +14,12 @@ detect_boundary_cat(x, ..., as_df = FALSE)
 \item{as_df}{return result as data.frame (before 0.4.5)}
 }
 \value{
-\code{data.frame} with columns \verb{$variable}, \verb{$value}, \verb{$min}, \verb{$max}. Each row is a
-category/value of a categorical variable.
+named \code{list} with the allowed values of each variable. If \code{as_df = TRUE} a \code{data.frame} with columns
+\verb{$variable}, \verb{$value}, \verb{$min}, \verb{$max}. Each row is a category/value of a variable: with \code{max = 0} it is not
+allowed, with \code{min = 1} it is the only allowed value.
 }
 \description{
-Detect the allowed values for categorical variables: the rule set may constrain
+Detect the allowed values for categorical and logical variables: the rule set may constrain
 the categorical variables to a subset of their values.
 \code{detect_boundary_cat()} finds the categories that are allowed by the rule set.
 }

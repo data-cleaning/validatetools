@@ -34,17 +34,3 @@ business_rules <- function(n = 13){
   )
   rules_from_text(rules)
 }
-
-# Check a problem that is not solved yet: `expr` contains the correct expectation. The test is skipped as
-# long as it fails, and fails when the problem is solved: then remove `known_problem()`.
-known_problem <- function(id, expr){
-  skip_on_cran()
-  solved <- tryCatch({
-    suppressWarnings(suppressMessages(force(expr)))
-    TRUE
-  }, error = function(e) FALSE)
-  if (!solved){
-    skip(paste0("known problem ", id, ", see plan.md"))
-  }
-  fail(paste0("Problem ", id, " is solved: remove `known_problem()` from this test."))
-}

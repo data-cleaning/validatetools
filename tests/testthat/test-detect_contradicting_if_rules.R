@@ -52,7 +52,7 @@ describe("detect contradictory categorical if clauses", {
     )
     
     a <- detect_contradicting_if_rules(v, verbose=FALSE)
-    expect_equal(a, list("income > 0" = c("V2", "V1")))
+    expect_equal(a, list("income > 0" = c("V1", "V2")))
   })
 
   it("detects multi conditions 1", {
@@ -62,7 +62,7 @@ describe("detect contradictory categorical if clauses", {
     )
     
     a <- detect_contradicting_if_rules(v, verbose=FALSE)
-    expect_equal(a, list("nace == \"a\" && export > 0" = c("V2", "V1")))
+    expect_equal(a, list("nace == \"a\" && export > 0" = c("V1", "V2")))
   })
   
   it("detects multi conditions 2", {

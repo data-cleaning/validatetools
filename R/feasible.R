@@ -168,9 +168,10 @@ find_infeasible_rules <- function(clauses, weight = numeric()){
   delta[res$values[paste0(".delta_", delta)] > 0.5]
 }
 
-# replace each linear equality with two inequalities, these can be made soft
+# Replace each equality with two inequalities, these can be made soft. This is also needed for categories: a soft
+# version of `A:a == 0` with one delta, `A:a - delta == 0`, does not switch the rule off, but requires `A:a = 1`.
 split_equalities <- function(mr){
-  is_equality <- vapply(mr, function(m) m$op == "==" && all(m$type == "double"), TRUE)
+  is_equality <- vapply(mr, function(m) m$op == "==", TRUE)
   lower <- lapply(mr[is_equality], function(m){
     m$op <- "<="
     m$a <- -m$a
