@@ -74,6 +74,7 @@ de Jonge, ISBN: 978-1-118-89715-7
 Useful links:
 \itemize{
   \item \url{https://github.com/data-cleaning/validatetools}
+  \item \url{https://data-cleaning.github.io/validatetools/}
   \item Report bugs at \url{https://github.com/data-cleaning/validatetools/issues}
 }
 

@@ -1,4 +1,4 @@
-# validatetools 0.7.0 (in development)
+# validatetools 0.7.0
 
 * New documentation: `vignette("clean_up_rules")` shows how to check and simplify a rule set step by step, and
 `vignette("how_it_works")` describes the method and its limits. All help pages are rewritten.
@@ -6,7 +6,8 @@
 * Many rules that were ignored are now used. **A rule set that was reported as feasible can therefore now be
 infeasible.** The translation of rules is taken from `errorlocate` 1.5.0. New are:
 
-    - rules with "and", also in the consequent: `if (x > 0) y > 0 & z > 0` (issue #14)
+    - rules with "and", also in the consequent: `if (x > 0) y > 0 & z > 0` (issue #14, thanks to
+    balima78)
     
     - rules with "or" in the condition: `if (x > 0 | y > 0) z > 0`
     
@@ -16,9 +17,6 @@ infeasible.** The translation of rules is taken from `errorlocate` 1.5.0. New ar
 
 * Rules with a logical variable were sometimes translated incorrectly: `A != FALSE`, `A %in% c(TRUE, FALSE)` and
 rules in which the variable is used more than once, e.g. `L == TRUE | L == FALSE`.
-
-* Rules that are not changed by a simplification keep their original form, label and description. For example,
-`remove_redundancy()` no longer changes `if (x > 0) y > 0` into `x <= 0 | y > 0`.
 
 * `detect_contradicting_if_rules()` only checks the condition of an `if`. It also reported other parts of a rule,
 e.g. `y <= 0` for the rules `if (x > 0) y > 0` and `y > 1`.
@@ -50,7 +48,8 @@ with a `:`, such as `"nace:01"`.
 
 * All checks are faster, most for large rule sets: `detect_redundancy()` for 103 rules takes 1 second instead of 11.
 
-* Simplified rules keep their name, label and other metadata, and rules that are not changed keep everything. Changed
+* Simplified rules keep their name, label and other metadata, and rules that are not changed keep everything, also the
+form in which they were written: `remove_redundancy()` no longer changes `if (x > 0) y > 0` into `x <= 0 | y > 0`. Changed
 rules have origin "validatetools", and the original rule is added to the description. Rules that are created for fixed
 values also have this origin (issue #5).
 
@@ -81,8 +80,7 @@ original rules. It is advised to simplify your rule sets again with this version
 
 * Some rule sets were solved incorrectly, or the calculation did not stop, e.g. in `simplify_conditional()`.
 This was caused by the presolve option of `lpSolveAPI`, which is no longer used, and by its accuracy settings,
-which are improved. In rare cases
-`detect_redundancy()` now finds other redundant rules than before. When several solutions are equally good,
+which are improved. In rare cases `detect_redundancy()` now finds other redundant rules than before. When several solutions are equally good,
 `detect_infeasible_rules()` and `make_feasible()` can choose another rule, and the order of the reported rules
 can differ. Use `weight` to choose which rules you want to keep.
 

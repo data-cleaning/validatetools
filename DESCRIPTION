@@ -1,6 +1,6 @@
 Package: validatetools
 Title: Checking and Simplifying Validation Rule Sets
-Version: 0.6.2.9000
+Version: 0.7.0
 Authors@R: c( person("Edwin", "de Jonge", email = "edwindjonge@gmail.com", role = c("aut", "cre")
             , comment=c(ORCID="0000-0002-6580-4718"))
             , person("Mark", "van der Loo", email = "mark.vanderloo@gmail.com",role = c("aut"))
@@ -8,14 +8,14 @@ Authors@R: c( person("Edwin", "de Jonge", email = "edwindjonge@gmail.com", role 
             )
 Description: Rule sets with validation rules may contain redundancies or contradictions. 
   Functions for finding redundancies and problematic rules are provided, 
-  given a set a rules formulated with 'validate'.
+  given a set of rules formulated with 'validate'.
 Depends: validate, R (>= 4.1.0)
 License: MIT + file LICENSE
 Encoding: UTF-8
 URL: https://github.com/data-cleaning/validatetools, https://data-cleaning.github.io/validatetools/
 BugReports: https://github.com/data-cleaning/validatetools/issues
 Imports: methods, stats, utils, lpSolveAPI
-Suggests: testthat,
+Suggests: testthat (>= 3.1.7),
     covr,
     knitr,
     rmarkdown

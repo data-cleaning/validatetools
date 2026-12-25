@@ -12,8 +12,8 @@ x_rule <- function(op, b, a = c(x = 1)){
 describe("mip_problem", {
   it("translates strict inequalities", {
     problem <- mip_problem(list(x_rule("<", 2), x_rule("<=", 3), x_rule("==", 1)))
-    expect_equal(problem$operator, c("<=", "<=", "=="), ignore_attr = TRUE)
-    expect_equal(problem$rhs, c(2 - STRICT_EPS, 3, 1), ignore_attr = TRUE)
+    expect_equal(problem$operator, c("<=", "<=", "=="))
+    expect_equal(problem$rhs, c(2 - STRICT_EPS, 3, 1))
   })
   it("stops for an unknown variable in the objective", {
     expect_error(mip_problem(list(x_rule("<=", 2)), c(zz = 1)), "zz")
@@ -129,14 +129,14 @@ describe("linear part without big M", {
     expect_equal(nrow(linear_part(problem, values)$A), 2)
     linear <- linear_part(problem, c(x = 5, z1 = 1e-9, z2 = 1))
     expect_equal(linear$A, matrix(-1, dimnames = list(rule = "z1", variable = "x")))
-    expect_equal(linear$rhs, -STRICT_EPS, ignore_attr = TRUE)
-    expect_equal(linear_part(problem, c(x = 5, z1 = 0, z2 = 1), is_open = TRUE)$rhs, 0, ignore_attr = TRUE)
+    expect_equal(linear$rhs, -STRICT_EPS)
+    expect_equal(linear_part(problem, c(x = 5, z1 = 0, z2 = 1), is_open = TRUE)$rhs, 0)
   })
   it("excludes a solution that is not possible", {
     is_possible <- function(linear) nrow(linear$A) < 2
     excluded <- exclude_solution(problem, values, is_possible)
     expect_equal(excluded$A[3, ], c(x = 0, z1 = 1, z2 = 1))
-    expect_equal(excluded$rhs[3], 1, ignore_attr = TRUE)
+    expect_equal(excluded$rhs[3], 1)
     expect_null(exclude_solution(problem, values, function(linear) FALSE))
   })
 })
